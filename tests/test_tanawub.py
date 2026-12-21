@@ -1,0 +1,457 @@
+"""Tanawub tests: no network, bundled benchmark + synthetic twins."""
+import json
+import random
+import threading
+import urllib.request
+
+import pytest
+
+from tanawub.analytics import (decile_profile, predictability,
+                               tanker_proxy, weighted_gini)
+from tanawub.client import TanawubClient
+from tanawub.domain import (OptimiseConfig, Scenario, Schedule)
+from tanawub.hydraulics import (RateCache, bundled_scenario,
+                                bundled_scenario_names, load_bundled)
+from tanawub.ingest import scenario_from_dict
+from tanawub.report import arabic_sheet, english_summary
+from tanawub.server import make_handler
+from tanawub.store import Store
+from tanawub.tanawub import baseline_equal2, baseline_equal4, optimise
+from tanawub.twin import Twin
+from tanawub.worker import process_one, run_payload
+from http.server import ThreadingHTTPServer
+
+CACHE, DIURNAL, RAW = load_bundled()
+
+
+def small_twin(weeks=2, seed=3, hetero=True):
+    """2 zones x 3 junctions x 10 households synthetic twin."""
+    rng = random.Random(seed)
+    zone_j = [0, 0, 0, 1, 1, 1]
+    caps = [(rng.uniform(400, 2500) if hetero else 1500.0)
+            for _ in range(60)]
+    scenario = Scenario(
+        name="small", zone_j=zone_j, tank_cap=caps,
+        pop=[50.0] * 60, hh=[10.0] * 60, households_per_junction=10)
+    rates = [[0.0] * 6,
+             [30000.0, 20000.0, 10000.0, 500.0, 0.0, 0.0],
+             [500.0, 0.0, 0.0, 25000.0, 18000.0, 9000.0],
+             [26000.0, 17000.0, 8000.0, 21000.0, 15000.0, 7000.0]]
+    cache = RateCache(rates, zone_j)
+    return Twin(scenario, cache, DIURNAL, weeks=weeks)
+
+
+# -- bundled benchmark ----------------------------------------------
+def test_bundled_scenarios_load_and_validate():
+    names = bundled_scenario_names(RAW)
+    assert {"hetero1500", "uniform1500", "hetero1000"} <= set(names)
+    for name in names:
+        sc = bundled_scenario(name, RAW)
+        assert sc.n_junctions == 59 and sc.n_zones == 4
+        assert sc.n_households == 2360
+        assert sum(sc.pop) == pytest.approx(110914, rel=0.01)
+
+
+def test_unknown_scenario_raises():
+    with pytest.raises(KeyError):
+        bundled_scenario("nope", RAW)
+
+
+def test_hydraulic_interaction_all_on_delivers_less():
+    rows = CACHE.interaction_report()
+    assert len(rows) == 4
+    for row in rows:
+        assert row["all_on_change_pct"] < 0
+        assert -10 < row["all_on_change_pct"] < -1
+
+
+def test_own_zone_only_cache_zeroes_inactive():
+    own = CACHE.own_zone_only()
+    for j, z in enumerate(CACHE.zone_j):
+        other = 1 << ((z + 1) % 4)
+        assert own.rates[other][j] == 0.0
+        assert own.rates[1 << z][j] == CACHE.rates[1 << z][j]
+
+
+# -- twin semantics ---------------------------------------------------
+def test_baselines_reproduce_validated_prototype():
+    twin = Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL)
+    base = twin.simulate(baseline_equal2(), "status_quo")
+    strong = twin.simulate(baseline_equal4(), "deficit_first")
+    assert base.worst_decile_litres_per_capita_week == pytest.approx(
+        169.55, abs=0.05)
+    assert base.unmet_litres_per_capita_week == pytest.approx(
+        101.97, abs=0.05)
+    assert strong.worst_decile_litres_per_capita_week == pytest.approx(
+        185.52, abs=0.05)
+    assert strong.unmet_litres_per_capita_week == pytest.approx(
+        86.26, abs=0.05)
+
+
+def test_fast_twin_matches_reference_hourly():
+    twin = small_twin(weeks=3)
+    schedule = Schedule({0: (6, 54), 1: (30, 102)})
+    for rule in ("status_quo", "deficit_first"):
+        fast = twin.simulate(schedule, rule)
+        ref = twin.simulate_reference(schedule, rule)
+        assert fast.mean_litres_per_capita_week == pytest.approx(
+            ref.mean_litres_per_capita_week, abs=1e-6)
+        assert fast.worst_decile_litres_per_capita_week == pytest.approx(
+            ref.worst_decile_litres_per_capita_week, abs=1e-6)
+        assert fast.unmet_litres_per_capita_week == pytest.approx(
+            ref.unmet_litres_per_capita_week, abs=1e-6)
+        assert fast.empty_hours_per_household_week == pytest.approx(
+            ref.empty_hours_per_household_week, abs=1e-6)
+
+
+def test_no_supply_means_no_delivery_and_full_unmet():
+    twin = small_twin(weeks=1)
+    m = twin.simulate(Schedule({0: (), 1: ()}), "deficit_first")
+    assert m.mean_litres_per_capita_week == 0.0
+    # initial half-tank covers part of week 1 need (455 L/cap)
+    assert 0 < m.unmet_litres_per_capita_week < 455
+
+
+def test_deficit_first_helps_worst_decile_under_heterogeneity():
+    twin = small_twin(weeks=4)
+    schedule = Schedule({0: (6, 54), 1: (30, 102)})
+    sq = twin.simulate(schedule, "status_quo")
+    df = twin.simulate(schedule, "deficit_first")
+    assert df.worst_decile_litres_per_capita_week >= \
+        sq.worst_decile_litres_per_capita_week
+
+
+def test_delivery_never_exceeds_need_plus_storage():
+    twin = small_twin(weeks=2)
+    m = twin.simulate(Schedule({0: (0, 6, 12, 18), 1: (24, 30, 36, 42)}),
+                      "deficit_first")
+    assert m.mean_litres_per_capita_week <= 455 + 1500
+
+
+# -- schedule / optimiser ---------------------------------------------
+def test_schedule_validation_overlap_and_cap():
+    with pytest.raises(ValueError):
+        Schedule({0: (6, 7)}).validate(4)
+    with pytest.raises(ValueError):
+        Schedule({0: (6,), 1: (6,)}).validate(4, cap=1)
+    Schedule({0: (6,), 1: (12,)}).validate(4, cap=1)
+
+
+def test_schedule_roundtrip_and_zone_hours():
+    s = baseline_equal4()
+    assert Schedule.from_dict(s.to_dict()).blocks == s.blocks
+    assert set(s.zone_hours().values()) == {8}
+    assert s.max_concurrency() >= 1
+
+
+def test_optimise_respects_cap_and_equal_hours():
+    twin = small_twin(weeks=2)
+    result = optimise(twin, OptimiseConfig(
+        cap=1, rule="deficit_first", blocks_per_zone=2))
+    assert result.schedule.max_concurrency() <= 1
+    assert set(result.schedule.zone_hours().values()) == {4}
+    assert result.evaluations > 0
+
+
+def test_optimise_beats_or_matches_greedy_only():
+    twin = small_twin(weeks=2)
+    greedy = optimise(twin, OptimiseConfig(
+        cap=1, blocks_per_zone=2, local_search=False))
+    full = optimise(twin, OptimiseConfig(
+        cap=1, blocks_per_zone=2, local_search=True))
+    assert full.metrics.objective() >= greedy.metrics.objective() - 1e-9
+    assert full.greedy_objective == pytest.approx(
+        greedy.metrics.objective(), abs=1e-6)
+
+
+def test_optimise_schedule_only_mode_runs():
+    twin = small_twin(weeks=2)
+    result = optimise(twin, OptimiseConfig(
+        cap=1, rule="status_quo", blocks_per_zone=2,
+        local_search=False))
+    assert result.config.rule == "status_quo"
+    assert result.metrics.mean_litres_per_capita_week > 0
+
+
+def test_optimise_unequal_hours_ablation():
+    twin = small_twin(weeks=2)
+    result = optimise(twin, OptimiseConfig(
+        cap=1, blocks_per_zone=None, max_blocks_per_zone=3,
+        total_blocks=4, local_search=False))
+    assert sum(len(b) for b in result.schedule.blocks.values()) == 4
+
+
+def test_optimise_config_validation():
+    twin = small_twin()
+    with pytest.raises(ValueError):
+        optimise(twin, OptimiseConfig(cap=99))
+    with pytest.raises(ValueError):
+        optimise(twin, OptimiseConfig(rule="bogus"))
+
+
+# -- analytics / report ------------------------------------------------
+def test_gini_bounds_and_equality():
+    assert weighted_gini([100.0] * 10, [1.0] * 10) == pytest.approx(0.0)
+    assert 0.4 < weighted_gini([0.0] * 9 + [1000.0], [1.0] * 10) < 1.0
+    deciles = decile_profile(list(range(100)), [1.0] * 100)
+    assert len(deciles) == 10 and deciles == sorted(deciles)
+
+
+def test_predictability_and_tanker_proxy_labelled():
+    pred = predictability(baseline_equal4())
+    assert pred["fixed_weekly_rotation"] is True
+    assert pred["zones"]["0"]["sessions_per_week"] == 4
+    proxy = tanker_proxy(80.0, 110914)
+    assert proxy["proxy"] is True
+    assert proxy["tanker_loads_equivalent_per_week"] > 0
+
+
+def test_arabic_sheet_and_english_summary():
+    twin = small_twin(weeks=1)
+    schedule = Schedule({0: (6, 54), 1: (30, 102)})
+    metrics = twin.simulate(schedule, "deficit_first")
+    sheet = arabic_sheet(schedule, metrics, "small", "deficit_first")
+    assert "تناوب" in sheet and "المنطقة 1" in sheet
+    assert "محاكاة" in sheet  # simulation disclaimer present
+    assert "worst decile" in english_summary(
+        schedule, metrics, "small", "deficit_first")
+
+
+# -- ingest / store / worker / API -------------------------------------
+def test_scenario_from_dict_roundtrip():
+    raw = {
+        "name": "custom", "zone_j": [0, 1],
+        "rates_lph": [[0, 0], [10000, 100], [100, 9000], [8000, 7000]],
+        "diurnal": DIURNAL, "households_per_junction": 2,
+        "tank_cap_litres": [1000, 500, 1200, 300],
+        "pop_per_representative_household": [40, 60],
+    }
+    scenario, cache, diurnal = scenario_from_dict(raw)
+    twin = Twin(scenario, cache, diurnal, weeks=1)
+    m = twin.simulate(Schedule({0: (6,), 1: (12,)}), "deficit_first")
+    assert m.mean_litres_per_capita_week > 0
+
+
+def test_store_and_worker_job_lifecycle(tmp_path):
+    store = Store(str(tmp_path / "t.db"))
+    job_id = store.enqueue("baselines", {"scenario": "hetero1500"})
+    result = process_one(store, job_id)
+    assert result["baselines"]["strong_equal4_deficit"]["metrics"][
+        "worst10"] == pytest.approx(185.52, abs=0.05)
+    assert store.job(job_id)["status"] == "done"
+    assert store.audit_log()
+
+
+def test_worker_simulate_payload():
+    out = run_payload({"kind": "simulate", "scenario": "uniform1500",
+                       "schedule": baseline_equal4().to_dict(),
+                       "rule": "deficit_first"})
+    assert out["metrics"]["worst10"] == pytest.approx(324.92, abs=0.05)
+    assert "تناوب" in out["arabic_sheet"]
+
+
+def test_api_and_sdk_roundtrip(tmp_path):
+    store = Store(str(tmp_path / "api.db"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store, token=None))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        client = TanawubClient(f"http://127.0.0.1:{port}")
+        assert client.health()["service"] == "tanawub"
+        bench = client.benchmark()
+        assert bench["zones"] == 4 and "hetero1500" in bench["scenarios"]
+        out = client.baselines("hetero1500")
+        assert out["result"]["baselines"][
+            "baseline_equal2_statusquo"]["metrics"]["worst10"] == \
+            pytest.approx(169.55, abs=0.05)
+        with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/") as resp:
+            html = resp.read().decode()
+        assert 'dir="rtl"' in html and "تناوب" in html
+    finally:
+        server.shutdown()
+
+
+def test_api_auth_rejects_without_token(tmp_path):
+    store = Store(str(tmp_path / "auth.db"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store, token="secret"))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/jobs")
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req)
+        assert exc.value.code == 401
+        client = TanawubClient(f"http://127.0.0.1:{port}", token="secret")
+        assert client.benchmark()["zones"] == 4
+    finally:
+        server.shutdown()
+
+
+def test_api_hardening(tmp_path):
+    """Oversized body, bad job id and security headers (pre-release)."""
+    store = Store(str(tmp_path / "hard.db"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store, token=None))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/health") as resp:
+            assert resp.headers["X-Content-Type-Options"] == "nosniff"
+            assert resp.headers["X-Frame-Options"] == "DENY"
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/jobs/not-a-number")
+        assert exc.value.code == 404
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/simulate",
+            data=b"x" * 1_000_001,
+            headers={"Content-Type": "application/json"})
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req)
+        assert exc.value.code == 413
+        with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/") as resp:
+            assert "const esc=" in resp.read().decode()
+    finally:
+        server.shutdown()
+
+
+def test_store_migration_backup_restore(tmp_path):
+    """Legacy v0 DB migrates in place; backup/restore round-trips;
+    invalid backups are rejected without touching the destination."""
+    import sqlite3
+    legacy = tmp_path / "legacy.db"
+    conn = sqlite3.connect(legacy)
+    conn.executescript(
+        "CREATE TABLE scenarios(id INTEGER PRIMARY KEY, name TEXT,"
+        " fingerprint TEXT, created REAL);"
+        "CREATE TABLE jobs(id INTEGER PRIMARY KEY, kind TEXT, payload TEXT,"
+        " status TEXT, result TEXT, created REAL, finished REAL);"
+        "CREATE TABLE audit(id INTEGER PRIMARY KEY, action TEXT,"
+        " detail TEXT, created REAL);"
+        "INSERT INTO scenarios(name,fingerprint,created)"
+        " VALUES('old','abc',1.0);")
+    conn.commit(); conn.close()
+    store = Store(str(legacy))
+    assert store.schema_version() == 1
+    assert store.list_scenarios()[0]["name"] == "old"  # rows preserved
+    backup = tmp_path / "backup.db"
+    store.backup(str(backup))
+    restored = tmp_path / "restored.db"
+    Store.restore(str(backup), str(restored))
+    assert Store(str(restored)).list_scenarios()[0]["name"] == "old"
+    with pytest.raises(FileExistsError):  # no silent clobber
+        Store.restore(str(backup), str(restored))
+    junk = tmp_path / "junk.db"
+    junk.write_bytes(b"not a database")
+    target = tmp_path / "keep.db"
+    target.write_bytes(b"keep me")
+    with pytest.raises(Exception):
+        Store.restore(str(junk), str(target), force=True)
+    assert target.read_bytes() == b"keep me"  # untouched on failure
+
+
+def test_openapi_spec_matches_routed_paths(tmp_path):
+    """Spec served live; every described path is a real route and
+    the job endpoints document their error contract."""
+    from tanawub.server import OPENAPI
+    store = Store(str(tmp_path / "spec.db"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        spec = TanawubClient(f"http://127.0.0.1:{port}").openapi()
+        assert spec == OPENAPI and spec["openapi"] == "3.1.0"
+        assert set(spec["paths"]) == {
+            "/health", "/metrics", "/openapi.json", "/api/benchmark",
+            "/api/scenarios", "/api/jobs", "/api/jobs/{job_id}",
+            "/api/optimise", "/api/simulate", "/api/baselines"}
+        for path in ("/api/optimise", "/api/simulate",
+                     "/api/baselines"):
+            codes = spec["paths"][path]["post"]["responses"]
+            assert {"200", "400", "413", "422"} <= set(codes)
+        # Described GET routes really answer (not spec-only fiction).
+        for path in ("/health", "/api/benchmark", "/api/scenarios",
+                     "/api/jobs"):
+            with urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}{path}") as resp:
+                assert resp.status == 200
+    finally:
+        server.shutdown()
+
+
+def test_rate_limit_job_endpoints(tmp_path):
+    """Burst beyond the per-minute allowance gets 429 + Retry-After;
+    health stays unlimited; 0 disables limiting."""
+    from tanawub.server import RateLimiter
+    limiter = RateLimiter(per_minute=2)
+    assert limiter.allow("1.2.3.4", now=100.0)[0]
+    assert limiter.allow("1.2.3.4", now=100.0)[0]
+    allowed, retry = limiter.allow("1.2.3.4", now=100.0)
+    assert not allowed and retry >= 1
+    assert limiter.allow("5.6.7.8", now=100.0)[0]      # per-client
+    assert limiter.allow("1.2.3.4", now=160.0)[0]      # refilled
+    assert RateLimiter(per_minute=0).allow("x", now=0.0)[0]
+
+    store = Store(str(tmp_path / "rate.db"))
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0), make_handler(store, rate_limit_per_min=2))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        for _ in range(2):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/baselines",
+                data=b'{"scenario": "hetero1500"}',
+                headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req) as resp:
+                assert resp.status == 200
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/baselines",
+            data=b'{"scenario": "hetero1500"}',
+            headers={"Content-Type": "application/json"})
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(req)
+        assert exc.value.code == 429
+        assert int(exc.value.headers["Retry-After"]) >= 1
+        with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/health") as resp:
+            assert resp.status == 200  # health never limited
+    finally:
+        server.shutdown()
+
+
+def test_store_concurrent_writes(tmp_path):
+    """Threaded server + worker share one Store: parallel enqueue /
+    audit / list must not raise sqlite threading/locking errors."""
+    store = Store(str(tmp_path / "conc.db"))
+    errors = []
+
+    def hammer(n):
+        try:
+            for i in range(25):
+                store.enqueue("simulate", {"n": n, "i": i})
+                store.audit("test", f"{n}-{i}")
+                store.list_jobs(5)
+        except Exception as exc:  # noqa: BLE001 - collected, asserted
+            errors.append(exc)
+
+    threads = [threading.Thread(target=hammer, args=(n,))
+               for n in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    assert len(store.list_jobs(1000)) == 200
+    assert len(store.audit_log(1000)) == 200
