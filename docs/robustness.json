@@ -1,0 +1,423 @@
+{
+ "design": "fixed published schedules, no re-optimisation; one-factor perturbations + combined cases",
+ "scenarios": {
+  "hetero1500": {
+   "base": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 185.52,
+     "unmet": 86.26,
+     "empty_h": 33.29,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 356.4,
+     "worst10": 237.94,
+     "unmet": 85.09,
+     "empty_h": 32.09,
+     "worst10_vs_strong_pct": 28.3
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 347.52,
+     "worst10": 192.51,
+     "unmet": 97.61,
+     "empty_h": 36.21,
+     "worst10_vs_strong_pct": 3.8
+    }
+   },
+   "need_50": {
+    "strong_equal4_deficit": {
+     "mean": 354.89,
+     "worst10": 286.4,
+     "unmet": 6.49,
+     "empty_h": 3.35,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 332.52,
+     "worst10": 241.03,
+     "unmet": 19.97,
+     "empty_h": 9.88,
+     "worst10_vs_strong_pct": -15.8
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 311.35,
+     "worst10": 199.35,
+     "unmet": 35.72,
+     "empty_h": 17.21,
+     "worst10_vs_strong_pct": -30.4
+    }
+   },
+   "need_80": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 166.27,
+     "unmet": 187.44,
+     "empty_h": 58.27,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 356.65,
+     "worst10": 211.56,
+     "unmet": 183.31,
+     "empty_h": 56.02,
+     "worst10_vs_strong_pct": 27.2
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 355.14,
+     "worst10": 165.59,
+     "unmet": 189.54,
+     "empty_h": 57.19,
+     "worst10_vs_strong_pct": -0.4
+    }
+   },
+   "tank_x0.8": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 182.97,
+     "unmet": 90.26,
+     "empty_h": 34.83,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 350.49,
+     "worst10": 239.43,
+     "unmet": 93.96,
+     "empty_h": 35.4,
+     "worst10_vs_strong_pct": 30.9
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 322.55,
+     "worst10": 187.82,
+     "unmet": 121.11,
+     "empty_h": 44.97,
+     "worst10_vs_strong_pct": 2.7
+    }
+   },
+   "tank_x1.25": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 189.34,
+     "unmet": 81.33,
+     "empty_h": 31.38,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 356.65,
+     "worst10": 231.52,
+     "unmet": 80.18,
+     "empty_h": 30.23,
+     "worst10_vs_strong_pct": 22.3
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 356.15,
+     "worst10": 175.72,
+     "unmet": 90.03,
+     "empty_h": 33.4,
+     "worst10_vs_strong_pct": -7.2
+    }
+   },
+   "rate_x0.85": {
+    "strong_equal4_deficit": {
+     "mean": 303.15,
+     "worst10": 145.07,
+     "unmet": 135.47,
+     "empty_h": 51.89,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 303.15,
+     "worst10": 179.61,
+     "unmet": 132.52,
+     "empty_h": 49.92,
+     "worst10_vs_strong_pct": 23.8
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 303.1,
+     "worst10": 137.43,
+     "unmet": 138.73,
+     "empty_h": 51.49,
+     "worst10_vs_strong_pct": -5.3
+    }
+   },
+   "rate_x1.15": {
+    "strong_equal4_deficit": {
+     "mean": 410.14,
+     "worst10": 246.89,
+     "unmet": 40.13,
+     "empty_h": 15.66,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 394.84,
+     "worst10": 275.65,
+     "unmet": 53.76,
+     "empty_h": 20.29,
+     "worst10_vs_strong_pct": 11.6
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 364.33,
+     "worst10": 220.46,
+     "unmet": 81.49,
+     "empty_h": 30.15,
+     "worst10_vs_strong_pct": -10.7
+    }
+   },
+   "adverse_need80_tank0.8_rate0.85": {
+    "strong_equal4_deficit": {
+     "mean": 303.15,
+     "worst10": 136.42,
+     "unmet": 243.14,
+     "empty_h": 75.31,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 303.15,
+     "worst10": 167.57,
+     "unmet": 238.79,
+     "empty_h": 73.3,
+     "worst10_vs_strong_pct": 22.8
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 302.63,
+     "worst10": 135.55,
+     "unmet": 242.21,
+     "empty_h": 73.12,
+     "worst10_vs_strong_pct": -0.6
+    }
+   },
+   "favourable_need50_tank1.25_rate1.15": {
+    "strong_equal4_deficit": {
+     "mean": 374.61,
+     "worst10": 346.99,
+     "unmet": 0.86,
+     "empty_h": 0.45,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 349.56,
+     "worst10": 269.92,
+     "unmet": 9.56,
+     "empty_h": 4.72,
+     "worst10_vs_strong_pct": -22.2
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 333.02,
+     "worst10": 227.91,
+     "unmet": 19.46,
+     "empty_h": 9.36,
+     "worst10_vs_strong_pct": -34.3
+    }
+   }
+  },
+  "hetero1000": {
+   "base": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 182.19,
+     "unmet": 92.88,
+     "empty_h": 35.8,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 353.63,
+     "worst10": 240.17,
+     "unmet": 95.24,
+     "empty_h": 35.5,
+     "worst10_vs_strong_pct": 31.8
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 344.31,
+     "worst10": 205.41,
+     "unmet": 99.97,
+     "empty_h": 37.64,
+     "worst10_vs_strong_pct": 12.7
+    }
+   },
+   "need_50": {
+    "strong_equal4_deficit": {
+     "mean": 348.72,
+     "worst10": 262.93,
+     "unmet": 10.31,
+     "empty_h": 5.32,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 314.64,
+     "worst10": 228.52,
+     "unmet": 36.21,
+     "empty_h": 17.58,
+     "worst10_vs_strong_pct": -13.1
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 301.3,
+     "worst10": 209.5,
+     "unmet": 41.85,
+     "empty_h": 20.5,
+     "worst10_vs_strong_pct": -20.3
+    }
+   },
+   "need_80": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 166.46,
+     "unmet": 194.95,
+     "empty_h": 60.77,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 356.53,
+     "worst10": 210.9,
+     "unmet": 191.89,
+     "empty_h": 58.06,
+     "worst10_vs_strong_pct": 26.7
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 353.91,
+     "worst10": 169.57,
+     "unmet": 192.8,
+     "empty_h": 58.94,
+     "worst10_vs_strong_pct": 1.9
+    }
+   },
+   "tank_x0.8": {
+    "strong_equal4_deficit": {
+     "mean": 356.5,
+     "worst10": 181.31,
+     "unmet": 95.77,
+     "empty_h": 36.95,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 340.36,
+     "worst10": 228.63,
+     "unmet": 109.71,
+     "empty_h": 40.92,
+     "worst10_vs_strong_pct": 26.1
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 322.13,
+     "worst10": 203.23,
+     "unmet": 122.45,
+     "empty_h": 45.96,
+     "worst10_vs_strong_pct": 12.1
+    }
+   },
+   "tank_x1.25": {
+    "strong_equal4_deficit": {
+     "mean": 356.65,
+     "worst10": 183.63,
+     "unmet": 89.49,
+     "empty_h": 34.48,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 356.63,
+     "worst10": 235.02,
+     "unmet": 89.34,
+     "empty_h": 33.27,
+     "worst10_vs_strong_pct": 28.0
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 353.69,
+     "worst10": 183.21,
+     "unmet": 91.01,
+     "empty_h": 34.36,
+     "worst10_vs_strong_pct": -0.2
+    }
+   },
+   "rate_x0.85": {
+    "strong_equal4_deficit": {
+     "mean": 303.15,
+     "worst10": 143.78,
+     "unmet": 142.83,
+     "empty_h": 54.79,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 303.15,
+     "worst10": 179.52,
+     "unmet": 140.66,
+     "empty_h": 52.38,
+     "worst10_vs_strong_pct": 24.9
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 301.67,
+     "worst10": 141.02,
+     "unmet": 141.73,
+     "empty_h": 53.36,
+     "worst10_vs_strong_pct": -1.9
+    }
+   },
+   "rate_x1.15": {
+    "strong_equal4_deficit": {
+     "mean": 409.15,
+     "worst10": 239.69,
+     "unmet": 46.13,
+     "empty_h": 18.06,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 375.33,
+     "worst10": 264.25,
+     "unmet": 77.11,
+     "empty_h": 28.81,
+     "worst10_vs_strong_pct": 10.2
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 357.38,
+     "worst10": 239.12,
+     "unmet": 87.09,
+     "empty_h": 32.7,
+     "worst10_vs_strong_pct": -0.2
+    }
+   },
+   "adverse_need80_tank0.8_rate0.85": {
+    "strong_equal4_deficit": {
+     "mean": 303.15,
+     "worst10": 137.98,
+     "unmet": 249.38,
+     "empty_h": 77.25,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 303.11,
+     "worst10": 165.5,
+     "unmet": 245.91,
+     "empty_h": 74.28,
+     "worst10_vs_strong_pct": 19.9
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 300.95,
+     "worst10": 137.84,
+     "unmet": 247.04,
+     "empty_h": 75.71,
+     "worst10_vs_strong_pct": -0.1
+    }
+   },
+   "favourable_need50_tank1.25_rate1.15": {
+    "strong_equal4_deficit": {
+     "mean": 363.16,
+     "worst10": 330.31,
+     "unmet": 2.41,
+     "empty_h": 1.27,
+     "worst10_vs_strong_pct": 0.0
+    },
+    "opt_cap1_deficit": {
+     "mean": 333.81,
+     "worst10": 250.76,
+     "unmet": 20.89,
+     "empty_h": 10.17,
+     "worst10_vs_strong_pct": -24.1
+    },
+    "opt_cap1_statusquo_schedule_only": {
+     "mean": 321.08,
+     "worst10": 232.54,
+     "unmet": 24.71,
+     "empty_h": 12.09,
+     "worst10_vs_strong_pct": -29.6
+    }
+   }
+  }
+ }
+}

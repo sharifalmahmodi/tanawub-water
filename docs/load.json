@@ -1,0 +1,10 @@
+{
+  "benchmark_households": 2360,
+  "benchmark_junctions": 59,
+  "simulate_seconds_per_6week_run": 0.0928,
+  "simulate_runs_per_second": 10.78,
+  "greedy_only_optimise_seconds": 35.1,
+  "greedy_only_evaluations": 946,
+  "api_health_requests_per_second": 1249.9,
+  "note": "single process, this machine; full greedy+local-search runtime per scenario in docs/evaluation.json"
+}

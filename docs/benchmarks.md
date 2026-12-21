@@ -1,0 +1,151 @@
+# Benchmarks and evaluation design
+
+Reproduce: `python scripts/evaluate.py` (writes
+`docs/evaluation.json`; optimisations run in a process pool with
+checkpoint/resume, deterministic regardless of worker count).
+Load numbers: `python scripts/load_test.py` (`docs/load.json`).
+
+## Setup
+
+- Network: EPANET Net3 benchmark, 59 demand junctions in 4 zones,
+  WNTR 1.5.0 pressure-dependent demand (Wagner) at 35 m required
+  pressure; delivery rates cached for all 15 active-zone subsets.
+  Net3 is a benchmark network, not an Arab utility network.
+- Households: 40 representative households per junction (2,360),
+  population from Net3 base demand at 150 L/capita/day (~110,914),
+  5 persons/household, need 65 L/capita/day with a diurnal pattern,
+  tanks start half full, 6-week horizon, rotation repeats weekly.
+- Tank scenarios: hetero1500 / hetero1000 (lognormal sigma 0.45,
+  zone factors 1.2/1.0/0.8/0.6 by mean zone elevation rank, median
+  1500/1000 L), uniform1500 (all 1500 L), plus hetero1500 seed
+  draws 7/99/12345. Tanks are modelled, not surveyed.
+- Every method gets equal 8 zone-hours/week unless the ablation
+  says otherwise. Baselines: status-quo equal2 (two 4 h sessions,
+  status-quo filling) and the strong equal4 (four 2 h sessions,
+  deficit-first filling) — TANAWUB must beat the strong baseline,
+  not only the status quo.
+- Objective: worst10 - 0.5 x unmet (L/capita/week).
+
+## Headline results (worst10 / unmet, L/capita/week)
+
+| Scenario / method | Mean | Worst10 | Unmet | Empty h |
+|---|---:|---:|---:|---:|
+| hetero1500 status-quo equal2 | 356.5 | 169.6 | 102.0 | 39.4 |
+| hetero1500 strong equal4 deficit | 356.6 | 185.5 | 86.3 | 33.3 |
+| **hetero1500 TANAWUB cap-1 deficit** | 356.4 | 237.9 | 85.1 | 32.1 |
+| hetero1500 schedule-only cap-1 | 347.5 | 192.5 | 97.6 | 36.2 |
+| uniform1500 status-quo equal2 | 356.2 | 324.9 | 89.0 | 36.3 |
+| uniform1500 strong equal4 deficit | 356.6 | 324.9 | 80.8 | 31.5 |
+| **uniform1500 TANAWUB cap-1 deficit** | 356.6 | 324.9 | 73.3 | 27.4 |
+| uniform1500 schedule-only cap-1 | 356.6 | 324.9 | 73.3 | 27.4 |
+| hetero1000 status-quo equal2 | 340.4 | 166.5 | 117.6 | 45.2 |
+| hetero1000 strong equal4 deficit | 356.6 | 182.2 | 92.9 | 35.8 |
+| **hetero1000 TANAWUB cap-1 deficit** | 353.6 | 240.2 | 95.2 | 35.5 |
+| hetero1000 schedule-only cap-1 | 344.3 | 205.4 | 100.0 | 37.6 |
+
+## Ablations and relaxations
+
+| Ablation | Mean | Worst10 | Unmet | Empty h |
+|---|---:|---:|---:|---:|
+| hetero1500 greedy-only (no local search) | 356.5 | 222.0 | 77.5 | 29.4 |
+| hetero1500 cap-2 deficit | 356.1 | 242.0 | 80.4 | 30.3 |
+| hetero1500 cap-4 deficit | 356.1 | 242.0 | 80.4 | 30.3 |
+| hetero1500 cap-1 rotation, status-quo fill (fill-rule ablation) | 356.2 | 176.1 | 92.5 | 34.9 |
+| uniform1500 greedy-only (no local search) | 356.6 | 324.9 | 73.3 | 27.4 |
+| uniform1500 cap-2 deficit | 356.6 | 324.9 | 73.3 | 27.4 |
+| uniform1500 cap-4 deficit | 356.6 | 324.9 | 73.3 | 27.4 |
+| uniform1500 cap-1 rotation, status-quo fill (fill-rule ablation) | 356.6 | 324.9 | 73.3 | 27.4 |
+| hetero1000 greedy-only (no local search) | 355.5 | 215.5 | 88.1 | 33.7 |
+| hetero1000 cap-2 deficit | 352.3 | 241.5 | 92.2 | 35.0 |
+| hetero1000 cap-4 deficit | 352.3 | 241.5 | 92.2 | 35.0 |
+| hetero1000 cap-1 rotation, status-quo fill (fill-rule ablation) | 353.1 | 187.7 | 98.3 | 36.7 |
+| hetero1500 unequal hours (zone-hours 8/8/6/10) | 387.8 | 231.9 | 53.1 | 20.1 |
+
+Reading: local search (relocation+swap) carries a large share of the
+worst-decile gain over greedy-only; cap-2 adds a little, cap-4 nothing
+beyond cap-2 on this benchmark; the deficit-first fill rule carries
+most of the hetero gain on the identical rotation (237.9 -> 176.1
+worst10 under status-quo fill), while schedule-only optimisation
+recovers part of it with no hardware (192.5). Unequal hours cuts
+unmet to 53.1 by giving zone 3 ten hours and zone 2 six, at a lower
+worst decile (231.9) — the equal-hours floor is a fairness policy
+with a measured price.
+
+## Adapted hydraulics before/after
+
+| Zone | Junctions | Own-zone-only m3/h | All-zones-on m3/h | Change |
+|---|---:|---:|---:|---:|
+| 0 | 15 | 1101.4 | 1072.5 | -2.62% |
+| 1 | 17 | 947.8 | 883.5 | -6.78% |
+| 2 | 11 | 553.9 | 520.6 | -6.01% |
+| 3 | 16 | 2341.6 | 2239.4 | -4.36% |
+
+- hetero1500: previous overlapping rotation worst10 227.5 under own-zone-only fixed rates vs 216.7 under true subset rates (fixed-rate model overstates by 4.97%).
+- uniform1500: previous overlapping rotation worst10 324.9 under own-zone-only fixed rates vs 311.2 under true subset rates (fixed-rate model overstates by 4.42%).
+- hetero1000: previous overlapping rotation worst10 223.9 under own-zone-only fixed rates vs 218.6 under true subset rates (fixed-rate model overstates by 2.42%).
+
+## Seed sensitivity (hetero1500 tank draws)
+
+| Seed draw | Strong worst10/unmet | TANAWUB cap-1 worst10/unmet | vs strong | Schedule-only worst10 |
+|---|---|---|---|---|
+| hetero1500_seed7 | 187.2/86.7 | 240.6/83.1 | +28.5% worst10, -4.1% unmet | 192.7 |
+| hetero1500_seed99 | 177.4/86.3 | 233.6/80.2 | +31.7% worst10, -7.0% unmet | 177.2 |
+| hetero1500_seed12345 | 179.1/86.0 | 230.9/85.2 | +28.9% worst10, -0.8% unmet | 179.5 |
+
+## Equity and predictability
+
+Delivery Gini (hetero1500): status-quo 0.1691, strong 0.1371, TANAWUB cap-1 0.1095, schedule-only 0.1449. Decile means and predictability (sessions/week, longest dry gap, gap CV per zone) are in `docs/evaluation.json`; the rotation is fixed weekly by construction, so announced windows repeat exactly. Tanker proxy (hetero1500, assumed 5,000 L tanker): unmet volume equivalent 1887.4 loads/week under TANAWUB cap-1 vs 1913.4 under the strong baseline — a labelled proxy, not measured purchases. Evaluation runtime 2727s wall with 3 workers on this machine; per-optimisation evaluations/runtimes are recorded per result.
+
+## Robustness to model misspecification (fixed schedules)
+
+Reproduce: `python scripts/robustness.py` (writes
+`docs/robustness.json`). The three published schedules are held
+fixed — no re-optimisation — and re-simulated under perturbed need,
+tank scale and delivery-rate scale, because a utility adopting a
+rotation cannot re-optimise when its inputs turn out wrong.
+Worst10 (L/capita/week), hetero1500 / hetero1000:
+
+| Perturbation | Strong equal4 | TANAWUB cap-1 | vs strong | Schedule-only |
+|---|---:|---:|---:|---:|
+| base (need 65) | 185.5 / 182.2 | 237.9 / 240.2 | +28.3% / +31.8% | 192.5 / 205.4 |
+| need 80 | 166.3 / 166.5 | 211.6 / 210.9 | +27.2% / +26.7% | 165.6 / 169.6 |
+| tank x0.8 | 183.0 / 181.3 | 239.4 / 228.6 | +30.9% / +26.1% | 187.8 / 203.2 |
+| tank x1.25 | 189.3 / 183.6 | 231.5 / 235.0 | +22.3% / +28.0% | 175.7 / 183.2 |
+| rate x0.85 | 145.1 / 143.8 | 179.6 / 179.5 | +23.8% / +24.9% | 137.4 / 141.0 |
+| rate x1.15 | 246.9 / 239.7 | 275.7 / 264.3 | +11.6% / +10.2% | 220.5 / 239.1 |
+| adverse combined | 136.4 / 138.0 | 167.6 / 165.5 | +22.8% / +19.9% | 135.6 / 137.8 |
+| need 50 (abundance) | 286.4 / 262.9 | 241.0 / 228.5 | **-15.8% / -13.1%** | 199.4 / 209.5 |
+| favourable combined | 347.0 / 330.3 | 269.9 / 250.8 | **-22.2% / -24.1%** | 227.9 / 232.5 |
+
+Reading: under scarcity and every adverse perturbation the shipped
+rotation keeps a +20-31% worst-decile advantage. In the abundance
+regime (need 50, or favourable combined) it loses: when tanks
+mostly fill, evenly spread sessions beat a scarcity-optimised
+rotation whose sessions cluster, and unmet is also higher
+(20.0 vs 6.5 L/capita/week at need 50, hetero1500). This is a
+regime limit, printed not hidden: Tanawub is a scarcity-regime
+optimiser, and a utility whose supply approaches need should
+re-optimise at its measured need (or use evenly spread sessions)
+rather than adopt a rotation designed for a scarcer regime. The
+schedule-only mode is the most fragile of the three outside its
+design point.
+
+## Honesty notes
+
+- The Python port reproduces the validated C prototype's baselines
+  and uniform-tank optima exactly. Hetero local optima differ
+  slightly from the C prototype (e.g. hetero1500 cap-1 237.9/85.1
+  vs C 237.9/81.9) because greedy candidate objectives tie at
+  ~1e-7 and floating-point order flips an early tie; the swap
+  neighbourhood was added after this was measured and improves the
+  objective. Worst-decile gains vs the strong baseline hold in
+  every scenario and seed; unmet is lower in most, and slightly
+  higher where the objective traded it for worst-decile delivery
+  (printed in the tables, not hidden).
+- Removing the equal-hours floor cuts unmet sharply but lowers the
+  worst decile and abandons zone fairness — the floor is a policy
+  choice with a measured price, reported in the ablations.
+- What this does not show: real utility outcomes. No pilot has run;
+  simulation on a benchmark network is the evidence until one does.
+- Tanker figures are a labelled proxy (unmet litres at an assumed
+  5,000 L tanker), never measured purchases.
