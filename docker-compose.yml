@@ -1,0 +1,7 @@
+services:
+  tanawub:
+    build: .
+    ports: ["8766:8766"]
+    volumes: ["tanawub-data:/data"]
+    environment: ["TANAWUB_TOKEN=${TANAWUB_TOKEN:-}"]
+volumes: { tanawub-data: {} }

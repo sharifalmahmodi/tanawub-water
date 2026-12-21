@@ -1,0 +1,132 @@
+# Tanawub — تناوب · intermittent water supply rotation platform
+
+**Same zone-hours, radically fairer water.** 1.0-1.3 billion people
+live on intermittent piped supply; in Amman water arrives 1-2 days a
+week and households bridge the gap with rooftop tanks and tankers.
+Tanawub chooses the weekly zone rotation — and, where inlet control
+exists, the household filling rule — so the worst-served households
+actually receive water. On the EPANET Net3 benchmark with
+heterogeneous modelled tanks, **TANAWUB** (Tank-Aware Network
+Allocation With Uncertainty-Bounded rotation, an original algorithm
+by Sharif Ahmed Mohammed Musaed AL-MAHMODI) under the strictest
+operational constraint, one zone at a time, lifts worst-decile
+delivery from **185.5 to 237.9 litres/capita/week (+28.3%)**
+against a strong equal-hours, higher-frequency, deficit-first
+baseline, with unmet need also lower (85.1 vs 86.3). With
+no new hardware at all, the optimised rotation alone
+(schedule-only mode) lifts the worst decile from 169.6 to
+**192.5**. It is a self-hosted, offline-capable
+simulation/operations platform with an Arabic console and rotation
+sheet. Simulation on a benchmark network with modelled households —
+no utility pilot yet, and none claimed.
+
+![TANAWUB vs baselines, worst-decile delivery](docs/screenshots/01-tanawub-vs-baselines.png)
+*PIL rendering of the real evaluation output in
+`docs/evaluation.json` (reproduce: `scripts/evaluate.py`).*
+
+## Measured results (Net3 benchmark, 6-week twin, equal 8 zone-hours)
+
+| Scenario | Status-quo equal2 | Strong equal4 deficit | TANAWUB cap-1 deficit | Schedule-only |
+|---|---|---|---|---|
+| hetero tanks 1500 L | 169.6 / 102.0 | 185.5 / 86.3 | **237.9 / 85.1** | 192.5 / 97.6 |
+| uniform tanks 1500 L | 324.9 / 89.0 | 324.9 / 80.8 | **324.9 / 73.3** | 324.9 / 73.3 |
+| hetero tanks 1000 L | 166.6 / 117.5 | 182.2 / 92.9 | **240.2 / 95.2** | 205.4 / 100.0 |
+
+Worst-decile / unmet, litres/capita/week at 65 L/capita/day need.
+Seed sensitivity, cap-2/cap-4 relaxations, greedy-only and
+unequal-hours ablations, equity Gini and deciles:
+`docs/benchmarks.md`. Adapted hydraulics before/after: all-zones-on
+delivers 2.6-6.8% less per zone than own-zone-only rates, and a
+rotation designed under fixed rates loses ~5% of its worst decile
+under true subset-rate hydraulics — Tanawub optimises under the true
+rates from the start. Robustness (`scripts/robustness.py`,
+`docs/robustness.json`): holding the shipped rotation fixed under
+perturbed need/tank/rate inputs, it keeps a +20-31% worst-decile
+advantage in every scarcity and adverse case, but loses in the
+abundance regime (need 50: -15.8% vs the strong baseline) — it is a
+scarcity-regime optimiser and says so in `docs/benchmarks.md`.
+
+![Worst decile across tank scenarios](docs/screenshots/02-scenarios-worst-decile.png)
+![Arabic rotation sheet from a real optimise run](docs/screenshots/03-arabic-rotation-sheet.png)
+
+## Why this exists
+
+Intermittent supply is a timing-and-storage problem as much as a
+volume problem. Equal zone-hours look fair on a spreadsheet and are
+not: bigger tanks capture more under status-quo filling, weak-pressure
+zones refill slowly, and an unannounced rotation cannot be planned
+around. Utilities control the rotation even when they cannot control
+total volume. Research prototypes optimise valves or village tanks;
+Tanawub is the operator platform for the household-level decision:
+which zones, which 2-hour windows, one zone at a time, equal hours
+for every zone, same rotation every week so it can be announced —
+scored on a household tank twin fed by pressure-dependent hydraulics
+for every combination of open zones.
+
+## Quick start
+
+```bash
+pip install .
+tanawub baselines --scenario hetero1500
+tanawub optimise --scenario hetero1500 --cap 1 --arabic-sheet
+tanawub optimise --scenario hetero1000 --rule status_quo --fast
+tanawub serve --port 8766   # Arabic console + API
+```
+
+Or `docker compose up`. Pure stdlib Python >= 3.10, no runtime
+dependencies, works offline; WNTR/EPANET is ingest-time only
+(`scripts/ingest_wntr.py` builds a rate cache for your network).
+
+## System shape
+
+EPANET/WNTR ingest (pressure-dependent subset-rate cache) ->
+household tank twin (deficit-first / status-quo filling,
+schedule-only mode) -> TANAWUB greedy + relocation/swap local
+search under concurrency cap, equal-hours floor and 6-hour
+announceable grid -> equity/predictability/tanker-proxy analytics
+-> SQLite store with jobs and audit log -> HTTP API + Arabic RTL
+console, SDK, CLI, Arabic rotation sheet. Optional Bearer token;
+`/health`, `/metrics` and a live OpenAPI 3.1 spec at
+`/openapi.json` (kept beside the handler, test-asserted against
+the routed paths so it cannot drift); compose deployment. Aggregate data only —
+no household identity exists in the schema.
+
+## Algorithms and provenance
+
+Ready-made: EPANET/Wagner pressure-dependent demand (ingest),
+greedy + local-search pattern, weighted Gini. Adapted: subset-rate
+hydraulics cache (before/after measured above) and volume-driven
+tank filling with a deficit-first weight. From scratch: **TANAWUB**
+— worst-decile objective under concurrency cap, equal-hours floor
+and fixed weekly predictability, jointly with the filling rule.
+Full table, complexity, failure modes and a defence explanation:
+`docs/algorithms.md`. Prior art and the gap:
+`docs/prior-art-and-market.md`. Scorecard vs the previous flagship
+and harsh-judge answers: `docs/scorecard-and-harsh-judge.md`.
+
+## Limits, stated plainly
+
+- Net3 is a benchmark network, not an Arab utility's network; tanks
+  and population are modelled, need is a flat 65 L/capita/day.
+  A pilot with measured delivery is the next evidence step.
+- Deficit-first filling needs controllable inlets; schedule-only
+  mode is the no-hardware claim and is reported separately.
+- Greedy + local search has no optimality guarantee; ablations
+  bound what each component contributes.
+- The tanker figure is a labelled proxy, not measured purchases.
+- Planning tool only: it does not control valves or SCADA, and a
+  rotation needs operator review before announcement.
+
+## Who pays, honestly
+
+Water utilities and municipalities running IWS rotations, and
+NGO/development programmes funding urban water equity, already pay
+for tanker gaps, complaints and emergency response. Core is MIT and
+self-hosted; livelihood path is paid deployment, network/tank
+calibration and pilot measurement support. No customers, users,
+pilots or revenue are claimed.
+
+Development was AI-assisted; design, algorithm and claims are the
+maintainer's, and every number above reproduces from
+`scripts/evaluate.py` or a test. 29 tests, CI on Python
+3.10-3.12. MIT licence. Cite via CITATION.cff.

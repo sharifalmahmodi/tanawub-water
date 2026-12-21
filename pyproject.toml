@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tanawub-water"
+version = "0.1.0"
+description = "Intermittent water supply zone-rotation platform: TANAWUB tank-aware schedule optimiser, household tank twin, subset-rate hydraulics, Arabic console"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sharif Ahmed Mohammed Musaed AL-MAHMODI" }]
+keywords = ["intermittent-water-supply", "water-distribution", "scheduling", "equity", "epanet", "wntr", "arabic", "digital-twin"]
+
+[project.scripts]
+tanawub = "tanawub.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tanawub = ["data/*.json"]

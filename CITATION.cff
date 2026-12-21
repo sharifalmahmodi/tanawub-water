@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "Tanawub: intermittent water supply zone-rotation platform (TANAWUB algorithm)"
+message: "If you use Tanawub or the TANAWUB algorithm, please cite it as below. Development was AI-assisted and is disclosed in the README."
+type: software
+authors:
+  - family-names: "AL-MAHMODI"
+    given-names: "Sharif Ahmed Mohammed Musaed"
+version: 0.1.0
+date-released: 2026-12-22
+license: MIT
+keywords: [intermittent-water-supply, TANAWUB, scheduling, equity, epanet, arabic]
