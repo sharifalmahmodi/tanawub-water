@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — 2026-12-23
+Abundance-regime guard: `optimise_guarded()` re-optimises at the
+scenario's measured need and returns the better of the TANAWUB
+result and the strong equal4 baseline on the same twin (labelled
+`selected`, `baseline_objective` reported); CLI/API optimise uses it
+at blocks_per_zone=4. Measured at need 50: worst-decile 312.2 vs
+286.4 hetero1500 (+9.0%) and 281.0 vs 262.9 hetero1000 (+6.9%),
+unmet lower in both — closing the fixed-schedule abundance loss
+documented in 0.1.0 robustness. In-sample twin guarantee only.
+31 tests.
+
 ## 0.1.0 — 2026-12-22
 First release. TANAWUB greedy + local-search rotation optimiser under
 concurrency cap, equal zone-hours floor and fixed weekly predictability;

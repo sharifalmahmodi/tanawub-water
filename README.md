@@ -43,8 +43,14 @@ rates from the start. Robustness (`scripts/robustness.py`,
 `docs/robustness.json`): holding the shipped rotation fixed under
 perturbed need/tank/rate inputs, it keeps a +20-31% worst-decile
 advantage in every scarcity and adverse case, but loses in the
-abundance regime (need 50: -15.8% vs the strong baseline) — it is a
-scarcity-regime optimiser and says so in `docs/benchmarks.md`.
+abundance regime (need 50: -15.8% vs the strong baseline) if held
+fixed. Since 0.2.0 the optimiser re-optimises at the measured need
+and guards the result against the strong baseline on the same twin
+(`optimise_guarded`, used by CLI/API): at need 50 the re-optimised
+rotation beats the strong baseline 312.2 vs 286.4 worst-decile
+(hetero1500, +9.0%; hetero1000 281.0 vs 262.9, +6.9%), with lower
+unmet in both. The guard is in-sample on the twin, not an
+out-of-sample promise — see `docs/benchmarks.md`.
 
 ![Worst decile across tank scenarios](docs/screenshots/02-scenarios-worst-decile.png)
 ![Arabic rotation sheet from a real optimise run](docs/screenshots/03-arabic-rotation-sheet.png)
@@ -128,5 +134,5 @@ pilots or revenue are claimed.
 
 Development was AI-assisted; design, algorithm and claims are the
 maintainer's, and every number above reproduces from
-`scripts/evaluate.py` or a test. 29 tests, CI on Python
+`scripts/evaluate.py` or a test. 31 tests, CI on Python
 3.10-3.12. MIT licence. Cite via CITATION.cff.
