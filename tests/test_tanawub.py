@@ -455,3 +455,22 @@ def test_store_concurrent_writes(tmp_path):
     assert not errors
     assert len(store.list_jobs(1000)) == 200
     assert len(store.audit_log(1000)) == 200
+
+
+def test_optimise_guarded_never_worse_than_strong_baseline():
+    from tanawub.tanawub import optimise_guarded
+    twin = small_twin(weeks=2)
+    result = optimise_guarded(twin, OptimiseConfig(
+        cap=1, rule="deficit_first", blocks_per_zone=4,
+        local_search=False))
+    assert result.selected in ("tanawub", "strong_equal4")
+    assert result.baseline_objective is not None
+    assert result.metrics.objective() >= result.baseline_objective - 1e-9
+    assert result.to_dict()["selected"] == result.selected
+
+
+def test_optimise_guarded_rejects_other_budgets():
+    from tanawub.tanawub import optimise_guarded
+    twin = small_twin(weeks=2)
+    with pytest.raises(ValueError):
+        optimise_guarded(twin, OptimiseConfig(blocks_per_zone=2))
