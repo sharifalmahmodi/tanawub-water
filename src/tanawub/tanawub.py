@@ -46,6 +46,8 @@ class OptimiseResult:
     evaluations: int
     runtime_seconds: float
     greedy_objective: float | None = None
+    selected: str = "tanawub"
+    baseline_objective: float | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -59,6 +61,10 @@ class OptimiseResult:
             "greedy_objective": (round(self.greedy_objective, 2)
                                  if self.greedy_objective is not None
                                  else None),
+            "selected": self.selected,
+            "baseline_objective": (
+                round(self.baseline_objective, 2)
+                if self.baseline_objective is not None else None),
             "config": {
                 "cap": self.config.cap,
                 "rule": self.config.rule,
@@ -229,3 +235,39 @@ def baseline_equal4(n_zones: int = 4) -> Schedule:
     return Schedule({
         z: tuple((z * 24 + s * 42 + 6) % HOURS_PER_WEEK for s in range(4))
         for z in range(n_zones)})
+
+
+def optimise_guarded(twin: Twin,
+                     config: OptimiseConfig | None = None
+                     ) -> OptimiseResult:
+    """TANAWUB with an abundance-regime guard.
+
+    Robustness testing (docs/robustness.json) showed the rotation
+    optimised for scarcity (need 65) loses to the strong equal4
+    baseline when held fixed in abundance (need 50: -15.8%/-13.1%
+    worst-decile).  Re-optimising at the measured need is the first
+    defence; this guard is the second: the TANAWUB result and the
+    strong baseline (same zone-hours, same filling rule) are both
+    simulated on the same twin and the better objective is returned,
+    labelled in ``selected``.  The guarantee is in-sample on the
+    twin only -- it removes a known modelled failure mode, it is
+    not an out-of-sample promise about a real network.
+    """
+    config = config or OptimiseConfig()
+    if config.blocks_per_zone != 4:
+        raise ValueError(
+            "optimise_guarded compares against the equal4 baseline "
+            "and requires blocks_per_zone=4; use optimise() for "
+            "other zone-hours budgets")
+    result = optimise(twin, config)
+    baseline_schedule = baseline_equal4(twin.scenario.n_zones)
+    baseline_metrics = twin.simulate(baseline_schedule, config.rule)
+    result.baseline_objective = baseline_metrics.objective(
+        config.unmet_weight)
+    result.evaluations += 1
+    if result.baseline_objective > result.metrics.objective(
+            config.unmet_weight):
+        result.schedule = baseline_schedule
+        result.metrics = baseline_metrics
+        result.selected = "strong_equal4"
+    return result

@@ -9,7 +9,8 @@ from .domain import (RULE_DEFICIT_FIRST, RULE_STATUS_QUO,
 from .hydraulics import bundled_scenario, load_bundled
 from .ingest import scenario_from_dict
 from .report import arabic_sheet
-from .tanawub import baseline_equal2, baseline_equal4, optimise
+from .tanawub import (baseline_equal2, baseline_equal4, optimise,
+                     optimise_guarded)
 from .twin import Twin
 
 
@@ -69,7 +70,7 @@ def run_payload(payload: dict) -> dict:
             blocks_per_zone=payload.get("blocks_per_zone", 4),
             local_search=bool(payload.get("local_search", True)),
             unmet_weight=float(payload.get("unmet_weight", 0.5)))
-        result = optimise(twin, config)
+        result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
         metrics, detail = twin.simulate(
             result.schedule, config.rule, detail=True)
         out = result.to_dict()

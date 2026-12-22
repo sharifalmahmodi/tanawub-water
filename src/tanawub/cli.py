@@ -10,7 +10,8 @@ from .hydraulics import bundled_scenario, bundled_scenario_names, load_bundled
 from .ingest import load_scenario_file
 from .report import arabic_sheet, english_summary
 from .store import Store
-from .tanawub import baseline_equal2, baseline_equal4, optimise
+from .tanawub import (baseline_equal2, baseline_equal4, optimise,
+                     optimise_guarded)
 from .twin import Twin
 
 
@@ -113,7 +114,7 @@ def main(argv=None) -> None:
             cap=args.cap, rule=args.rule,
             blocks_per_zone=args.blocks_per_zone,
             local_search=not args.fast)
-        result = optimise(twin, config)
+        result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
         if args.json:
             print(json.dumps(result.to_dict(), ensure_ascii=False,
                              indent=2))
