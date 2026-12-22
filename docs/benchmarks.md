@@ -130,6 +130,22 @@ rather than adopt a rotation designed for a scarcer regime. The
 schedule-only mode is the most fragile of the three outside its
 design point.
 
+### Abundance-regime guard (0.2.0)
+
+The fixed-schedule loss above is a design-point mismatch, not a
+search failure. Re-optimising TANAWUB at need 50 (same cap-1,
+equal zone-hours, deficit-first, 6-week twin) beats the strong
+baseline in both scenarios: hetero1500 worst-decile 312.2 vs 286.4
+(+9.0%), unmet 2.5 vs 6.5 L/capita/week (3,355 evaluations);
+hetero1000 281.0 vs 262.9 (+6.9%), unmet 6.6 vs 10.3 (2,491
+evaluations). `optimise_guarded()` (CLI/API default at
+blocks_per_zone=4) therefore re-optimises at the scenario's measured
+need and returns the better of the TANAWUB result and the strong
+equal4 baseline simulated on the same twin, labelled `selected`.
+That guarantee is in-sample on the twin only: it removes the known
+modelled abundance failure mode, it does not promise the same margin
+on a real network.
+
 ## Honesty notes
 
 - The Python port reproduces the validated C prototype's baselines
