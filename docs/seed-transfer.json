@@ -1,0 +1,105 @@
+{
+ "design": "published hetero1500 schedules fixed, applied unchanged to independent household draws; no re-optimisation",
+ "preregistered_pass": "cap1 worst10 > strong on all 3 seeds and mean gain >= +15%",
+ "scenarios": {
+  "hetero1500": {
+   "strong_equal4_deficit": {
+    "mean": 356.65,
+    "worst10": 185.52,
+    "unmet": 86.26,
+    "empty_h": 33.29,
+    "worst10_vs_strong_pct": 0.0
+   },
+   "opt_cap1_deficit": {
+    "mean": 356.4,
+    "worst10": 237.94,
+    "unmet": 85.09,
+    "empty_h": 32.09,
+    "worst10_vs_strong_pct": 28.3
+   },
+   "opt_cap1_statusquo_schedule_only": {
+    "mean": 347.52,
+    "worst10": 192.51,
+    "unmet": 97.61,
+    "empty_h": 36.21,
+    "worst10_vs_strong_pct": 3.8
+   }
+  },
+  "hetero1500_seed7": {
+   "strong_equal4_deficit": {
+    "mean": 356.65,
+    "worst10": 187.18,
+    "unmet": 86.7,
+    "empty_h": 33.46,
+    "worst10_vs_strong_pct": 0.0
+   },
+   "opt_cap1_deficit": {
+    "mean": 356.36,
+    "worst10": 239.68,
+    "unmet": 85.4,
+    "empty_h": 32.18,
+    "worst10_vs_strong_pct": 28.0
+   },
+   "opt_cap1_statusquo_schedule_only": {
+    "mean": 345.41,
+    "worst10": 195.13,
+    "unmet": 99.85,
+    "empty_h": 37.05,
+    "worst10_vs_strong_pct": 4.2
+   }
+  },
+  "hetero1500_seed99": {
+   "strong_equal4_deficit": {
+    "mean": 356.65,
+    "worst10": 177.39,
+    "unmet": 86.27,
+    "empty_h": 33.23,
+    "worst10_vs_strong_pct": 0.0
+   },
+   "opt_cap1_deficit": {
+    "mean": 356.29,
+    "worst10": 230.64,
+    "unmet": 85.11,
+    "empty_h": 32.07,
+    "worst10_vs_strong_pct": 30.0
+   },
+   "opt_cap1_statusquo_schedule_only": {
+    "mean": 349.04,
+    "worst10": 187.19,
+    "unmet": 96.5,
+    "empty_h": 35.78,
+    "worst10_vs_strong_pct": 5.5
+   }
+  },
+  "hetero1500_seed12345": {
+   "strong_equal4_deficit": {
+    "mean": 356.65,
+    "worst10": 179.07,
+    "unmet": 85.95,
+    "empty_h": 33.14,
+    "worst10_vs_strong_pct": 0.0
+   },
+   "opt_cap1_deficit": {
+    "mean": 356.36,
+    "worst10": 229.99,
+    "unmet": 84.93,
+    "empty_h": 32.01,
+    "worst10_vs_strong_pct": 28.4
+   },
+   "opt_cap1_statusquo_schedule_only": {
+    "mean": 347.78,
+    "worst10": 180.15,
+    "unmet": 97.84,
+    "empty_h": 36.24,
+    "worst10_vs_strong_pct": 0.6
+   }
+  }
+ },
+ "transfer_gains_pct": [
+  28.0,
+  30.0,
+  28.4
+ ],
+ "mean_transfer_gain_pct": 28.8,
+ "pass": true
+}

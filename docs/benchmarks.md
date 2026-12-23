@@ -177,6 +177,27 @@ Reproduce with `scripts/ingest_wntr.py` then
 `docs/cross-network.json`. Two benchmark networks are stronger
 evidence than one; they are still not a utility pilot.
 
+### Fixed-schedule household-seed transfer (0.3.1)
+
+Seed sensitivity above re-optimises on each household draw. The
+deployment question is transfer: pre-registered 2026-12-23 (pass =
+worst-decile above strong on all three seeds, mean gain >= +15%),
+the published hetero1500 schedules were applied unchanged to
+seed7/99/12345 draws, 6-week twin, no re-optimisation.
+
+| Draw | Strong worst10/unmet | TANAWUB cap-1 worst10/unmet | Gain | Schedule-only gain |
+|---|---|---|---|---|
+| hetero1500 (in-sample) | 185.5/86.3 | 237.9/85.1 | +28.3% | +3.8% |
+| seed7 | 187.2/86.7 | 239.7/85.4 | +28.0% | +4.2% |
+| seed99 | 177.4/86.3 | 230.6/85.1 | +30.0% | +5.5% |
+| seed12345 | 179.1/86.0 | 230.0/84.9 | +28.4% | +0.6% |
+
+Mean transfer gain +28.8% vs +28.3% in-sample — no measurable
+overfit to the headline household draw; unmet lower on all three
+seeds. Schedule-only transfer is much weaker, consistent with the
+fill rule carrying most of the robust gain. Reproduce:
+`scripts/seed_transfer.py`; full output `docs/seed-transfer.json`.
+
 ## Honesty notes
 
 - The Python port reproduces the validated C prototype's baselines
