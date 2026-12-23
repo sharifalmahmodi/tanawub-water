@@ -10,7 +10,7 @@ from .tanawub import (baseline_equal2, baseline_equal4, optimise,
                      optimise_guarded)
 from .twin import Twin
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 __all__ = ["Metrics", "OptimiseConfig", "Scenario", "Schedule",
            "RateCache", "bundled_scenario", "load_bundled",
            "baseline_equal2", "baseline_equal4", "optimise",
