@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — 2026-12-23
+Fixed-schedule household-seed transfer, pre-registered before
+running (pass: worst-decile above strong baseline on all three
+independent household draws, mean gain >= +15%): published
+hetero1500 cap-1 rotation applied unchanged to seed7/99/12345
+gains +28.0/+30.0/+28.4% worst-decile vs strong equal4 (mean
++28.8% vs +28.3% in-sample), unmet lower on all three seeds;
+schedule-only transfer +0.6..+5.5%. New `scripts/seed_transfer.py`,
+results `docs/seed-transfer.json`, screenshot 05. Still simulation
+on benchmark networks, no utility pilot claimed.
+
 ## 0.3.0 — 2026-12-23
 Cross-network generalisation: pre-registered Net2 check (identical
 protocol to the Net3 headline, no tuning on Net2) — TANAWUB cap-1

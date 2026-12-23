@@ -67,6 +67,18 @@ Reproduce: `scripts/ingest_wntr.py` + `scripts/cross_network.py`;
 results in `docs/cross-network.json`. Still simulation on benchmark
 networks with modelled households — no utility pilot claimed.
 
+Household-seed transfer (0.3.1, pre-registered): the published
+hetero1500 cap-1 rotation applied **unchanged** to three independent
+household draws keeps +28.0/+30.0/+28.4% worst-decile gain vs the
+strong baseline (mean +28.8%, vs +28.3% in-sample), unmet lower on
+all three — the gain is not fitted to one household draw.
+Schedule-only transfer is weaker (+0.6..+5.5%), printed in
+`docs/seed-transfer.json` (reproduce: `scripts/seed_transfer.py`).
+
+![Fixed-schedule seed transfer](docs/screenshots/05-seed-transfer.png)
+*PIL rendering of the real transfer output in
+`docs/seed-transfer.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
