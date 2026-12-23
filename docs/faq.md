@@ -1,7 +1,9 @@
 # FAQ
 
 **Is this measured on a real Arab utility network?** No. The bundled
-benchmark is the EPANET Net3 network with modelled households. It
+benchmark is the EPANET Net3 network with modelled households, and
+0.3.0 adds a pre-registered cross-network check on EPANET Net2
+(+30.4% worst-decile vs the strong baseline, `docs/cross-network.json`). It
 proves the method under controlled, reproducible conditions; a
 utility pilot with measured delivery is the next step and is not
 claimed here.

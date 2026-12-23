@@ -146,6 +146,37 @@ That guarantee is in-sample on the twin only: it removes the known
 modelled abundance failure mode, it does not promise the same margin
 on a real network.
 
+### Cross-network generalisation: Net2 (0.3.0)
+
+Pre-registered 2026-12-23 before any Net2 hydraulics or optimisation
+ran: identical protocol to the Net3 headline (4 elevation-quartile
+zones, WNTR PDD at 35 m, fill x6, hetero1500 tanks seed 20261221,
+need 65 L/capita/day, 6-week twin), primary criterion worst-decile
+above the strong equal4 deficit-first baseline with unmet no more
+than +5%. EPANET Net2 has 32 demand junctions and a much wider
+elevation spread (18.3-70.1 m) than Net3 (-1.5..20.2 m); modelled
+population 11,730.
+
+| Arm (Net2) | Worst-decile | Unmet | Empty h |
+|---|---|---|---|
+| Status-quo equal2 | 130.12 | 140.91 | 53.88 |
+| Strong equal4 deficit | 142.98 | 128.18 | 49.06 |
+| **TANAWUB cap-1 deficit** | **186.5** | **128.03** | **47.49** |
+| Schedule-only cap-1 | 141.34 | 132.71 | 50.43 |
+| Greedy-only ablation | 174.66 | 123.82 | 47.02 |
+
+Primary criterion passed: +30.4% worst-decile vs strong, unmet
+-0.1%. Schedule-only +8.6% vs status quo. Greedy-only below full,
+so local search carries part of the gain on Net2 as on Net3.
+All-zones-on delivery per zone is 20.1-85.2% below own-zone-only
+rates on Net2 (vs 2.6-6.8% on Net3): hydraulic interaction is the
+dominant effect here, and optimising under true subset rates is
+what captures it. Guarded optimiser selected the TANAWUB result.
+Reproduce with `scripts/ingest_wntr.py` then
+`scripts/cross_network.py`; full arms/schedules in
+`docs/cross-network.json`. Two benchmark networks are stronger
+evidence than one; they are still not a utility pilot.
+
 ## Honesty notes
 
 - The Python port reproduces the validated C prototype's baselines
@@ -162,6 +193,7 @@ on a real network.
   worst decile and abandons zone fairness — the floor is a policy
   choice with a measured price, reported in the ablations.
 - What this does not show: real utility outcomes. No pilot has run;
-  simulation on a benchmark network is the evidence until one does.
+  simulation on two benchmark networks (Net3, Net2) is the evidence
+  until one does.
 - Tanker figures are a labelled proxy (unmet litres at an assumed
   5,000 L tanker), never measured purchases.

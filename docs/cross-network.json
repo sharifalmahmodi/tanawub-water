@@ -1,0 +1,544 @@
+{
+  "network": "EPANET Net2 (WNTR 1.5.0 library), 32 demand junctions, elevation 18.3-70.1 m, 4 elevation-quartile zones",
+  "protocol": "pre-registered 2026-12-23, identical to Net3 headline; PDD 35 m, fill x6, hetero1500 seed 20261221, need 65, 6-week twin",
+  "interaction": [
+    {
+      "zone": 0,
+      "junctions": 8,
+      "own_zone_only_m3h": 131.0,
+      "all_zones_on_m3h": 104.7,
+      "all_on_change_pct": -20.07
+    },
+    {
+      "zone": 1,
+      "junctions": 8,
+      "own_zone_only_m3h": 90.7,
+      "all_zones_on_m3h": 44.4,
+      "all_on_change_pct": -51.1
+    },
+    {
+      "zone": 2,
+      "junctions": 8,
+      "own_zone_only_m3h": 149.8,
+      "all_zones_on_m3h": 27.7,
+      "all_on_change_pct": -81.51
+    },
+    {
+      "zone": 3,
+      "junctions": 8,
+      "own_zone_only_m3h": 79.7,
+      "all_zones_on_m3h": 11.8,
+      "all_on_change_pct": -85.17
+    }
+  ],
+  "arms": {
+    "baseline_equal2_statusquo": {
+      "metrics": {
+        "mean": 307.79,
+        "worst10": 130.12,
+        "unmet": 140.91,
+        "empty_h": 53.88
+      },
+      "schedule": {
+        "0": [
+          [
+            6,
+            2
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            90,
+            2
+          ],
+          [
+            92,
+            2
+          ]
+        ],
+        "1": [
+          [
+            30,
+            2
+          ],
+          [
+            32,
+            2
+          ],
+          [
+            114,
+            2
+          ],
+          [
+            116,
+            2
+          ]
+        ],
+        "2": [
+          [
+            54,
+            2
+          ],
+          [
+            56,
+            2
+          ],
+          [
+            138,
+            2
+          ],
+          [
+            140,
+            2
+          ]
+        ],
+        "3": [
+          [
+            78,
+            2
+          ],
+          [
+            80,
+            2
+          ],
+          [
+            162,
+            2
+          ],
+          [
+            164,
+            2
+          ]
+        ]
+      }
+    },
+    "strong_equal4_deficit": {
+      "metrics": {
+        "mean": 307.79,
+        "worst10": 142.98,
+        "unmet": 128.18,
+        "empty_h": 49.06
+      },
+      "schedule": {
+        "0": [
+          [
+            6,
+            2
+          ],
+          [
+            48,
+            2
+          ],
+          [
+            90,
+            2
+          ],
+          [
+            132,
+            2
+          ]
+        ],
+        "1": [
+          [
+            30,
+            2
+          ],
+          [
+            72,
+            2
+          ],
+          [
+            114,
+            2
+          ],
+          [
+            156,
+            2
+          ]
+        ],
+        "2": [
+          [
+            12,
+            2
+          ],
+          [
+            54,
+            2
+          ],
+          [
+            96,
+            2
+          ],
+          [
+            138,
+            2
+          ]
+        ],
+        "3": [
+          [
+            36,
+            2
+          ],
+          [
+            78,
+            2
+          ],
+          [
+            120,
+            2
+          ],
+          [
+            162,
+            2
+          ]
+        ]
+      }
+    },
+    "opt_cap1_deficit": {
+      "metrics": {
+        "mean": 307.79,
+        "worst10": 186.5,
+        "unmet": 128.03,
+        "empty_h": 47.49
+      },
+      "schedule": {
+        "0": [
+          [
+            0,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            30,
+            2
+          ],
+          [
+            60,
+            2
+          ]
+        ],
+        "1": [
+          [
+            54,
+            2
+          ],
+          [
+            66,
+            2
+          ],
+          [
+            84,
+            2
+          ],
+          [
+            102,
+            2
+          ]
+        ],
+        "2": [
+          [
+            6,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            42,
+            2
+          ],
+          [
+            162,
+            2
+          ]
+        ],
+        "3": [
+          [
+            24,
+            2
+          ],
+          [
+            36,
+            2
+          ],
+          [
+            48,
+            2
+          ],
+          [
+            78,
+            2
+          ]
+        ]
+      },
+      "evaluations": 2674,
+      "runtime_seconds": 101.74
+    },
+    "opt_cap1_statusquo_schedule_only": {
+      "metrics": {
+        "mean": 305.5,
+        "worst10": 141.34,
+        "unmet": 132.71,
+        "empty_h": 50.43
+      },
+      "schedule": {
+        "0": [
+          [
+            6,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            24,
+            2
+          ],
+          [
+            36,
+            2
+          ]
+        ],
+        "1": [
+          [
+            12,
+            2
+          ],
+          [
+            48,
+            2
+          ],
+          [
+            78,
+            2
+          ],
+          [
+            90,
+            2
+          ]
+        ],
+        "2": [
+          [
+            0,
+            2
+          ],
+          [
+            30,
+            2
+          ],
+          [
+            42,
+            2
+          ],
+          [
+            60,
+            2
+          ]
+        ],
+        "3": [
+          [
+            54,
+            2
+          ],
+          [
+            66,
+            2
+          ],
+          [
+            72,
+            2
+          ],
+          [
+            84,
+            2
+          ]
+        ]
+      },
+      "evaluations": 2290,
+      "runtime_seconds": 97.44
+    },
+    "ablation_greedy_only_cap1_deficit": {
+      "metrics": {
+        "mean": 307.71,
+        "worst10": 174.66,
+        "unmet": 123.82,
+        "empty_h": 47.02
+      },
+      "schedule": {
+        "0": [
+          [
+            6,
+            2
+          ],
+          [
+            24,
+            2
+          ],
+          [
+            60,
+            2
+          ],
+          [
+            84,
+            2
+          ]
+        ],
+        "1": [
+          [
+            18,
+            2
+          ],
+          [
+            42,
+            2
+          ],
+          [
+            66,
+            2
+          ],
+          [
+            90,
+            2
+          ]
+        ],
+        "2": [
+          [
+            0,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            54,
+            2
+          ],
+          [
+            78,
+            2
+          ]
+        ],
+        "3": [
+          [
+            30,
+            2
+          ],
+          [
+            36,
+            2
+          ],
+          [
+            48,
+            2
+          ],
+          [
+            72,
+            2
+          ]
+        ]
+      },
+      "evaluations": 946,
+      "runtime_seconds": 18.93
+    },
+    "guarded_cap1_deficit": {
+      "metrics": {
+        "mean": 307.79,
+        "worst10": 186.5,
+        "unmet": 128.03,
+        "empty_h": 47.49
+      },
+      "schedule": {
+        "0": [
+          [
+            0,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            30,
+            2
+          ],
+          [
+            60,
+            2
+          ]
+        ],
+        "1": [
+          [
+            54,
+            2
+          ],
+          [
+            66,
+            2
+          ],
+          [
+            84,
+            2
+          ],
+          [
+            102,
+            2
+          ]
+        ],
+        "2": [
+          [
+            6,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            42,
+            2
+          ],
+          [
+            162,
+            2
+          ]
+        ],
+        "3": [
+          [
+            24,
+            2
+          ],
+          [
+            36,
+            2
+          ],
+          [
+            48,
+            2
+          ],
+          [
+            78,
+            2
+          ]
+        ]
+      },
+      "selected": "tanawub",
+      "evaluations": 2675
+    }
+  },
+  "summary": {
+    "cap1_worst10_vs_strong_pct": 30.4,
+    "cap1_unmet_vs_strong_pct": -0.1,
+    "schedule_only_worst10_vs_baseline_pct": 8.6,
+    "greedy_only_worst10": 174.66,
+    "full_worst10": 186.5
+  },
+  "preregistered_primary_pass": true
+}
