@@ -79,6 +79,20 @@ Schedule-only transfer is weaker (+0.6..+5.5%), printed in
 *PIL rendering of the real transfer output in
 `docs/seed-transfer.json`.*
 
+Diurnal-pattern misspecification (0.3.2, pre-registered):
+robustness above perturbs need level, tank and rate, not the shape of
+the daily demand pattern. Holding the published rotation fixed under
+five shape variants with the same daily total (shift +6h/-6h, flat,
+peaked, inverted 12h), cap-1 keeps +27.3..+28.3% worst-decile gain
+(mean +27.9% vs +28.3% in-sample), unmet lower than the strong
+baseline on every variant; schedule-only +2.1..+3.6%. Reproduce:
+`scripts/diurnal_robustness.py`; full output
+`docs/diurnal-robustness.json`.
+
+![Diurnal-pattern misspecification](docs/screenshots/06-diurnal-robustness.png)
+*PIL rendering of the real output in
+`docs/diurnal-robustness.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*

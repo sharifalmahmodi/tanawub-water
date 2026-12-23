@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.2 — 2026-12-23
+Diurnal-pattern misspecification robustness, pre-registered before
+running (pass: cap-1 worst-decile above strong equal4 on all five
+shape variants, mean gain >= +15%): fixed published hetero1500
+rotation under shift +6h/-6h, flat, peaked and inverted diurnal
+shapes (same daily total) keeps +27.3..+28.3% worst-decile gain
+(mean +27.9% vs +28.3% in-sample), unmet lower than strong on every
+variant; schedule-only +2.1..+3.6%. New
+`scripts/diurnal_robustness.py`, results
+`docs/diurnal-robustness.json`, screenshot 06. Still simulation on
+benchmark networks, no utility pilot claimed.
+
 ## 0.3.1 — 2026-12-23
 Fixed-schedule household-seed transfer, pre-registered before
 running (pass: worst-decile above strong baseline on all three
