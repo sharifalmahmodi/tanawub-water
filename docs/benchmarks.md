@@ -198,6 +198,30 @@ seeds. Schedule-only transfer is much weaker, consistent with the
 fill rule carrying most of the robust gain. Reproduce:
 `scripts/seed_transfer.py`; full output `docs/seed-transfer.json`.
 
+### Diurnal-pattern misspecification (0.3.2)
+
+Robustness above perturbs need level, tank scale and delivery rate,
+not the shape of the diurnal demand pattern. Pre-registered
+2026-12-23 (pass = cap-1 worst-decile above strong on all five
+non-base shape variants, mean gain >= +15%), the published hetero1500
+schedules were held fixed under shape variants with the same daily
+total, 6-week twin, no re-optimisation.
+
+| Variant | Strong worst10/unmet | TANAWUB cap-1 worst10/unmet | Gain | Schedule-only gain |
+|---|---|---|---|---|
+| base (in-sample) | 185.5/86.3 | 237.9/85.1 | +28.3% | +3.8% |
+| shift +6h | 185.4/86.2 | 236.0/86.1 | +27.3% | +3.6% |
+| shift -6h | 184.4/87.7 | 236.4/86.9 | +28.2% | +2.1% |
+| flat | 184.7/86.6 | 236.9/86.0 | +28.3% | +3.6% |
+| peaked (squared) | 186.0/86.2 | 237.8/84.8 | +27.9% | +3.5% |
+| inverted (12h) | 185.1/86.4 | 236.2/86.0 | +27.6% | +3.0% |
+
+Mean non-base gain +27.9% vs +28.3% in-sample; unmet lower than
+strong on every variant. The rotation's advantage does not depend on
+knowing the exact diurnal shape. Reproduce:
+`scripts/diurnal_robustness.py`; full output
+`docs/diurnal-robustness.json`.
+
 ## Honesty notes
 
 - The Python port reproduces the validated C prototype's baselines
