@@ -52,6 +52,25 @@ rotation beats the strong baseline 312.2 vs 286.4 worst-decile
 unmet in both. The guard is in-sample on the twin, not an
 out-of-sample promise — see `docs/benchmarks.md`.
 
+Cross-network generalisation (0.3.0, pre-registered before the run,
+identical protocol, no tuning on the second network): on EPANET
+Net2 (32 demand junctions, elevation 18.3-70.1 m vs Net3's
+-1.5..20.2 m), TANAWUB cap-1 lifts worst-decile delivery from
+142.98 to **186.5 litres/capita/week (+30.4%)** vs the strong
+equal4 deficit-first baseline, unmet 128.03 vs 128.18; schedule-only
+141.34 vs status-quo 130.12 (+8.6%); greedy-only 174.66, so local
+search carries part of the gain on Net2 too. Hydraulic interaction
+is far stronger on Net2 (all-zones-on delivers 20.1-85.2% less per
+zone than own-zone-only, vs 2.6-6.8% on Net3) — exactly the regime
+where subset-rate optimisation should matter most, and it does.
+Reproduce: `scripts/ingest_wntr.py` + `scripts/cross_network.py`;
+results in `docs/cross-network.json`. Still simulation on benchmark
+networks with modelled households — no utility pilot claimed.
+
+![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
+*PIL rendering of the real Net2 evaluation output in
+`docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
+
 ![Worst decile across tank scenarios](docs/screenshots/02-scenarios-worst-decile.png)
 ![Arabic rotation sheet from a real optimise run](docs/screenshots/03-arabic-rotation-sheet.png)
 
@@ -112,7 +131,7 @@ and harsh-judge answers: `docs/scorecard-and-harsh-judge.md`.
 
 ## Limits, stated plainly
 
-- Net3 is a benchmark network, not an Arab utility's network; tanks
+- Net3/Net2 are benchmark networks, not an Arab utility's network; tanks
   and population are modelled, need is a flat 65 L/capita/day.
   A pilot with measured delivery is the next evidence step.
 - Deficit-first filling needs controllable inlets; schedule-only

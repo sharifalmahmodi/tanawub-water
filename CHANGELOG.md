@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+Cross-network generalisation: pre-registered Net2 check (identical
+protocol to the Net3 headline, no tuning on Net2) — TANAWUB cap-1
+worst-decile 186.5 vs strong equal4 deficit 142.98 (+30.4%), unmet
+128.03 vs 128.18; schedule-only 141.34 vs status-quo 130.12
+(+8.6%); greedy-only 174.66. All-zones-on interaction on Net2 is
+20.1-85.2% per zone (vs 2.6-6.8% Net3). New
+`scripts/cross_network.py` reproduces it from an ingest scenario;
+results in `docs/cross-network.json`. Still simulation on benchmark
+networks, no utility pilot claimed.
+
 ## 0.2.0 — 2026-12-23
 Abundance-regime guard: `optimise_guarded()` re-optimises at the
 scenario's measured need and returns the better of the TANAWUB

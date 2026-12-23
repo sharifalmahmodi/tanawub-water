@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tanawub-water"
-version = "0.2.0"
+version = "0.3.0"
 description = "Intermittent water supply zone-rotation platform: TANAWUB tank-aware schedule optimiser, household tank twin, subset-rate hydraulics, Arabic console"
 readme = "README.md"
 requires-python = ">=3.10"
