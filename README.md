@@ -93,6 +93,37 @@ baseline on every variant; schedule-only +2.1..+3.6%. Reproduce:
 *PIL rendering of the real output in
 `docs/diurnal-robustness.json`.*
 
+Input contract (0.4.0, pre-registered before measuring): the inputs
+that determine every reported number were barely validated, so
+corrupted values silently produced plausible-but-wrong metrics or
+silently altered schedules. On a 44-case corrupted-input grid
+(scenario / rate cache / twin / schedule / optimiser config / API
+payload / ingest; hetero1500 strong arm where metrics are compared,
+legacy 0.3.2 behaviour reproduced in the benchmark script), legacy
+code silently accepted 39/44 (88.6%), crashed inconsistently on 5,
+and produced plausible-but-wrong output in 31; 10 cases distorted a
+headline-arm metric by >= 1% — a schedule missing zone 3 (or a
+NaN-rate zone, or a phantom zone) collapses worst-decile 185.5 to
+0.0 and the Arabic sheet simply omits the starved zone, and a rule
+typo (`deficit-first`) silently ran status-quo filling (worst10
+-10.0%, unmet +14.0%) while the response echoed the typo. Since
+0.4.0 every boundary refuses by name (`InputContractError`; HTTP 400
+for non-object / kind-conflicting API bodies, CLI exit 2): finite
+non-negative need/tank/population/households/rates, no phantom or
+duplicate junction/zone identity, scenario/cache zone agreement,
+complete schedules with canonical keys and true 2 h blocks,
+feasible equal-hours requests on the 6 h grid, and strict payload /
+scenario-file keys with no silent coercions (`bool("false")`,
+`int(1.9)`). Fixed code refuses 44/44; clean controls are
+byte-identical (headline +28.3% unchanged). Reproduce:
+`scripts/input_contract_benchmark.py`; full output
+`docs/input-contract.json`. Still simulation on benchmark networks,
+no utility pilot claimed.
+
+![Input contract corrupted-input grid](docs/screenshots/07-input-contract.png)
+*PIL rendering of the real benchmark output in
+`docs/input-contract.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.0 — 2026-12-25
+Simulation input contract, pre-registered before measuring (pass:
+legacy silently accepts >= 80% of a corrupted-input grid with >= 10
+plausible-but-wrong outputs, >= 3 headline-arm distortions >= 1%,
+fixed code refuses 100% with clean controls byte-identical).
+44 cases across scenario / rate cache / twin / schedule /
+optimiser config / API payload / ingest (hetero1500 strong arm
+where metrics compared; legacy 0.3.2 validation/coercion reproduced
+in the benchmark script): legacy silently accepted 39/44 (88.6%),
+crashed inconsistently on 5, plausible-but-wrong in 31, 10
+headline distortions >= 1% (missing zone / NaN-rate zone / phantom
+zone: worst10 185.5 -> 0.0, Arabic sheet omits the starved zone;
+rule typo `deficit-first`: worst10 -10.0%, unmet +14.0%).
+Fix: `InputContractError` named refusals at every boundary —
+finite non-negative need/tank/population/households/rates/diurnal,
+positive persons/population/households totals, no phantom zones,
+duplicate junction ids or scenario/cache zone mismatch, unknown
+filling rule and weeks < 1 refused, complete schedules (missing
+zone refused, explicit empty zone legal) with canonical keys,
+true 2 h blocks and unwrapped integer starts, feasible
+equal-hours/block budgets on the 6 h announceable grid, finite
+non-negative unmet weight, strict worker payload and scenario-file
+keys with no silent coercions, HTTP 400 for non-object /
+kind-conflicting API bodies, CLI contract errors exit 2. Fixed
+refuses 44/44; clean controls byte-identical (strong 185.52/86.26,
+published cap-1 237.94/85.09, headline +28.3% unchanged). New
+`scripts/input_contract_benchmark.py`, results
+`docs/input-contract.json`, screenshot 07, 37 tests (6 new). Still
+simulation on benchmark networks, no utility pilot claimed.
+
 ## 0.3.2 — 2026-12-23
 Diurnal-pattern misspecification robustness, pre-registered before
 running (pass: cap-1 worst-decile above strong equal4 on all five
