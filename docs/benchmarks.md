@@ -222,6 +222,40 @@ knowing the exact diurnal shape. Reproduce:
 `scripts/diurnal_robustness.py`; full output
 `docs/diurnal-robustness.json`.
 
+### Input contract (0.4.0)
+
+Pre-registered 2026-12-25 before measuring. A 44-case
+corrupted-input grid (scenario / rate cache / twin / schedule /
+optimiser config / API payload / ingest; hetero1500 strong equal4
+arm where metrics are compared, small synthetic twin / mini example
+payload disclosed per case in the JSON; legacy 0.3.2
+validation/coercion reproduced in the benchmark script, labelled).
+Legacy silently accepted 39/44 (88.6%), crashed inconsistently on
+5, and produced plausible-but-wrong output in 31; 10 cases
+distorted a headline-arm metric by >= 1%:
+
+| Corruption | Legacy worst10 / unmet | vs clean |
+|---|---|---|
+| clean strong equal4 | 185.52 / 86.26 | — |
+| schedule missing zone 3 | 0.0 / 247.32 | -100% / +186.7% |
+| NaN or negative rates, whole zone | 0.0 / 247.32 | -100% / +186.7% |
+| phantom zone (zone ids skip 3) | 0.0 / 247.32 | -100% / +186.7% |
+| rule typo `deficit-first` | 166.92 / 98.33 | -10.0% / +14.0% |
+| negative diurnal entry | 186.41 / 84.42 | +0.5% / -2.1% |
+| negative need / persons / weeks | sign-flipped or zero | meaning flipped |
+
+Also silently altered semantics: duplicate schedule zone keys
+dropped blocks last-wins, `[6, 4]` 4 h blocks became 2 h, starts
+wrapped modulo 168, infeasible equal-hours requests returned short
+rotations (15 blocks/zone requested, 14 placed), empty candidate
+starts returned an empty rotation labelled optimised,
+`local_search: "false"` enabled local search, typo payload/scenario
+keys fell back to defaults. Since 0.4.0 all 44 are refused by name
+(`InputContractError`; HTTP 400 / CLI exit 2 at those surfaces);
+clean controls byte-identical (headline +28.3% unchanged).
+Reproduce: `scripts/input_contract_benchmark.py`; full output
+`docs/input-contract.json`.
+
 ## Honesty notes
 
 - The Python port reproduces the validated C prototype's baselines

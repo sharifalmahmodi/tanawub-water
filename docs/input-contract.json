@@ -1,0 +1,1129 @@
+{
+ "design": "corrupted-input grid; legacy 0.3.2 validation/coercion reproduced in-script (labelled); hetero1500 strong equal4 arm where metrics are compared; small synthetic twin / mini example payload disclosed per surface; simulation only, no utility pilot claimed",
+ "clean_strong_metrics": {
+  "mean": 356.65,
+  "worst10": 185.52,
+  "unmet": 86.26,
+  "empty_h": 33.29
+ },
+ "cases": [
+  {
+   "case": "tank_nan_one_rep",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": NaN,
+      "worst10": NaN,
+      "unmet": NaN,
+      "empty_h": 33.28
+     },
+     "finite": false
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "tank capacity must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "tank_inf_one_rep",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": NaN,
+      "worst10": NaN,
+      "unmet": NaN,
+      "empty_h": 33.28
+     },
+     "finite": false
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "tank capacity must be a finite number, got inf"
+   }
+  },
+  {
+   "case": "pop_nan_one_rep",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": NaN,
+      "worst10": 0.0,
+      "unmet": NaN,
+      "empty_h": 33.29
+     },
+     "finite": false
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "population must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "hh_negative_all",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": -356.65,
+      "worst10": -716.7,
+      "unmet": 786.86,
+      "empty_h": 162.5
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -486.32,
+     "unmet_vs_clean_pct": 812.2
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "households (hh) must be non-negative"
+   }
+  },
+  {
+   "case": "pop_all_zero",
+   "surface": "scenario",
+   "legacy": {
+    "status": "crash",
+    "detail": "ZeroDivisionError: float division by zero"
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "total population must be positive (per-capita metrics are undefined for an empty population)"
+   }
+  },
+  {
+   "case": "need_negative",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 10.85,
+      "worst10": 0.0,
+      "unmet": 0.0,
+      "empty_h": 0.0
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -100.0,
+     "unmet_vs_clean_pct": -100.0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "need_litres_per_capita_day must be >= 0"
+   }
+  },
+  {
+   "case": "need_nan",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 356.65,
+      "worst10": 149.56,
+      "unmet": NaN,
+      "empty_h": 0.0
+     },
+     "finite": false
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "need_litres_per_capita_day must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "persons_negative",
+   "surface": "scenario",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": -10.85,
+      "worst10": -35.54,
+      "unmet": 0.0,
+      "empty_h": 0.0
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -119.16,
+     "unmet_vs_clean_pct": -100.0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "persons_per_household must be positive"
+   }
+  },
+  {
+   "case": "phantom_zone_gap",
+   "surface": "scenario+cache",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 187.75,
+      "worst10": 0.0,
+      "unmet": 247.32,
+      "empty_h": 91.96
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -100.0,
+     "unmet_vs_clean_pct": 186.71,
+     "n_zones": 5,
+     "junctions_in_zone_3": 0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "zone_j skips zone(s) [3]: a phantom zone with no junctions would still be allocated rotation blocks"
+   }
+  },
+  {
+   "case": "rate_nan_whole_zone",
+   "surface": "rate_cache",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 187.75,
+      "worst10": 0.0,
+      "unmet": 247.32,
+      "empty_h": 91.96
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -100.0,
+     "unmet_vs_clean_pct": 186.71
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "rate mask 0 junction 101 must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "rate_negative_whole_zone",
+   "surface": "rate_cache",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 187.75,
+      "worst10": 0.0,
+      "unmet": 247.32,
+      "empty_h": 91.96
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -100.0,
+     "unmet_vs_clean_pct": 186.71
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "rate mask 0 junction 101 must be >= 0 (a negative or NaN rate is silently treated as a dry junction)"
+   }
+  },
+  {
+   "case": "rate_inf_one_junction",
+   "surface": "rate_cache",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "interaction_zone0_own_m3h": Infinity,
+     "finite": false
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "rate mask 1 junction 35 must be a finite number, got inf"
+   }
+  },
+  {
+   "case": "duplicate_junction_ids",
+   "surface": "rate_cache",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": 0.0,
+     "unmet_vs_clean_pct": 0.0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "duplicate junction id(s) ['J1']: junction identity must be unique or rates attach to the wrong junction"
+   }
+  },
+  {
+   "case": "scenario_cache_zone_mismatch",
+   "surface": "twin_binding",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": 0.0,
+     "unmet_vs_clean_pct": 0.0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "scenario/cache zone mismatch: scenario zone_j [2, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] != rate-cache zone_j [2, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]; rates would attach to the wrong junctions"
+   }
+  },
+  {
+   "case": "diurnal_negative_entry",
+   "surface": "twin",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 356.62,
+      "worst10": 186.41,
+      "unmet": 84.42,
+      "empty_h": 23.0
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": 0.48,
+     "unmet_vs_clean_pct": -2.13
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "diurnal entries must be >= 0 (a negative entry breaks the monotone need prefix sums)"
+   }
+  },
+  {
+   "case": "diurnal_nan_entry",
+   "surface": "twin",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 356.65,
+      "worst10": 149.56,
+      "unmet": NaN,
+      "empty_h": 0.0
+     },
+     "finite": false
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "diurnal entry must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "weeks_zero",
+   "surface": "twin",
+   "legacy": {
+    "status": "crash",
+    "detail": "ZeroDivisionError: float division by zero"
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "weeks must be >= 1 (weeks=0 crashes, weeks<0 yields negative metrics)"
+   }
+  },
+  {
+   "case": "weeks_negative",
+   "surface": "twin",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 0.0,
+      "worst10": 0.0,
+      "unmet": 0.0,
+      "empty_h": 0.0
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -100.0,
+     "unmet_vs_clean_pct": -100.0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "weeks must be >= 1 (weeks=0 crashes, weeks<0 yields negative metrics)"
+   }
+  },
+  {
+   "case": "rule_typo_deficit_dash_first",
+   "surface": "twin",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 356.65,
+      "worst10": 166.92,
+      "unmet": 98.33,
+      "empty_h": 37.81
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -10.03,
+     "unmet_vs_clean_pct": 13.99
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "unknown filling rule 'deficit-first'; expected one of ('status_quo', 'deficit_first')"
+   }
+  },
+  {
+   "case": "schedule_missing_zone",
+   "surface": "schedule",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "metrics": {
+      "mean": 187.75,
+      "worst10": 0.0,
+      "unmet": 247.32,
+      "empty_h": 91.96
+     },
+     "finite": true,
+     "worst10_vs_clean_pct": -100.0,
+     "unmet_vs_clean_pct": 186.71,
+     "zones_in_sheet": 3
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "schedule zones do not match the scenario: missing zone(s) [3] (a missing zone is silently starved and omitted from the rotation sheet; list it with an empty block list if it really gets no water)"
+   }
+  },
+  {
+   "case": "schedule_duplicate_zone_keys",
+   "surface": "schedule",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks": {
+      "0": [
+       12
+      ],
+      "1": [
+       30
+      ],
+      "2": [
+       54
+      ],
+      "3": [
+       78
+      ]
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "schedule zone key '00' is not a canonical zone id"
+   }
+  },
+  {
+   "case": "schedule_duration_4h",
+   "surface": "schedule",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks": {
+      "0": [
+       6
+      ],
+      "1": [
+       30
+      ],
+      "2": [
+       54
+      ],
+      "3": [
+       78
+      ]
+     },
+     "zone0_hours": 2
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "schedule zone 0 block duration 4 != 2 h: blocks are 2 hours; a longer session is consecutive 2 h blocks"
+   }
+  },
+  {
+   "case": "schedule_start_wrap_168",
+   "surface": "schedule",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks": {
+      "0": [
+       0
+      ],
+      "1": [
+       30
+      ],
+      "2": [
+       54
+      ],
+      "3": [
+       78
+      ]
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "schedule zone 0 block start 168 outside 0..167 (starts are not wrapped modulo the week)"
+   }
+  },
+  {
+   "case": "schedule_start_float_bool",
+   "surface": "schedule",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks": {
+      "0": [
+       6
+      ],
+      "1": [
+       1
+      ],
+      "2": [
+       54
+      ],
+      "3": [
+       78
+      ]
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "schedule zone 0 block start must be an integer, got 6.9"
+   }
+  },
+  {
+   "case": "config_cap_float_1p5",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 2,
+      "1": 2
+     },
+     "zone_hours": {
+      "0": 4,
+      "1": 4
+     },
+     "starts": [
+      6,
+      30,
+      42,
+      54
+     ],
+     "evaluations": 188,
+     "metrics": {
+      "mean": 150.1,
+      "worst10": 54.16,
+      "unmet": 148.06,
+      "empty_h": 54.2
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "cap must be an integer, got 1.5"
+   }
+  },
+  {
+   "case": "config_cap_bool",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 2,
+      "1": 2
+     },
+     "zone_hours": {
+      "0": 4,
+      "1": 4
+     },
+     "starts": [
+      6,
+      30,
+      42,
+      54
+     ],
+     "evaluations": 188,
+     "metrics": {
+      "mean": 150.1,
+      "worst10": 54.16,
+      "unmet": 148.06,
+      "empty_h": 54.2
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "cap must be an integer, got True"
+   }
+  },
+  {
+   "case": "config_blocks_float",
+   "surface": "config",
+   "legacy": {
+    "status": "crash",
+    "detail": "TypeError: 'float' object cannot be interpreted as an integer"
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "blocks_per_zone must be an integer, got 4.5"
+   }
+  },
+  {
+   "case": "config_infeasible_equal_hours",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 14,
+      "1": 14
+     },
+     "zone_hours": {
+      "0": 28,
+      "1": 28
+     },
+     "starts": [
+      0,
+      6,
+      12,
+      18,
+      24,
+      30,
+      36,
+      42,
+      48,
+      54,
+      60,
+      66,
+      72,
+      78,
+      84,
+      90,
+      96,
+      102,
+      108,
+      114,
+      120,
+      126,
+      132,
+      138,
+      144,
+      150,
+      156,
+      162
+     ],
+     "evaluations": 813,
+     "metrics": {
+      "mean": 567.46,
+      "worst10": 467.82,
+      "unmet": 0.0,
+      "empty_h": 0.0
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "infeasible equal-hours request: 30 blocks cannot fit cap 1 x 28 candidate starts; the optimiser would silently return unequal zone-hours, breaking the fairness floor"
+   }
+  },
+  {
+   "case": "config_unmet_weight_nan",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 2,
+      "1": 2
+     },
+     "zone_hours": {
+      "0": 4,
+      "1": 4
+     },
+     "starts": [
+      0,
+      6,
+      12,
+      18
+     ],
+     "evaluations": 162,
+     "metrics": {
+      "mean": 132.39,
+      "worst10": 45.38,
+      "unmet": 165.79,
+      "empty_h": 60.68
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "unmet_weight must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "config_unmet_weight_negative",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 2,
+      "1": 2
+     },
+     "zone_hours": {
+      "0": 4,
+      "1": 4
+     },
+     "starts": [
+      144,
+      150,
+      156,
+      162
+     ],
+     "evaluations": 188,
+     "metrics": {
+      "mean": 150.67,
+      "worst10": 43.49,
+      "unmet": 235.73,
+      "empty_h": 88.08
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "unmet_weight must be >= 0 (a negative weight rewards unmet need)"
+   }
+  },
+  {
+   "case": "config_starts_empty",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 0,
+      "1": 0
+     },
+     "zone_hours": {
+      "0": 0,
+      "1": 0
+     },
+     "starts": [],
+     "evaluations": 1,
+     "metrics": {
+      "mean": 0.0,
+      "worst10": 0.0,
+      "unmet": 295.09,
+      "empty_h": 108.32
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "starts must be a non-empty list of candidate block starts (empty starts return an empty rotation labelled optimised)"
+   }
+  },
+  {
+   "case": "config_starts_offgrid_duplicate",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 1,
+      "1": 1
+     },
+     "zone_hours": {
+      "0": 2,
+      "1": 2
+     },
+     "starts": [
+      7,
+      13
+     ],
+     "evaluations": 11,
+     "metrics": {
+      "mean": 75.33,
+      "worst10": 25.11,
+      "unmet": 219.76,
+      "empty_h": 80.6
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "candidate start 7 is off the 6-hour announceable grid; predictability is a structural claim of the rotation"
+   }
+  },
+  {
+   "case": "config_max_local_passes_negative",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 2,
+      "1": 2
+     },
+     "zone_hours": {
+      "0": 4,
+      "1": 4
+     },
+     "starts": [
+      6,
+      30,
+      42,
+      54
+     ],
+     "evaluations": 188,
+     "metrics": {
+      "mean": 150.1,
+      "worst10": 54.16,
+      "unmet": 148.06,
+      "empty_h": 54.2
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "max_local_passes must be >= 0 (a negative value silently disables local search)"
+   }
+  },
+  {
+   "case": "config_total_blocks_negative",
+   "surface": "config",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "blocks_per_zone_placed": {
+      "0": 0,
+      "1": 0
+     },
+     "zone_hours": {
+      "0": 0,
+      "1": 0
+     },
+     "starts": [],
+     "evaluations": 1,
+     "metrics": {
+      "mean": 0.0,
+      "worst10": 0.0,
+      "unmet": 295.09,
+      "empty_h": 108.32
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "total_blocks must be >= 0"
+   }
+  },
+  {
+   "case": "payload_local_search_string_false",
+   "surface": "payload",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "keys": [
+      "arabic_sheet",
+      "baseline_objective",
+      "config",
+      "equity",
+      "evaluations",
+      "greedy_objective",
+      "max_concurrency",
+      "metrics",
+      "objective",
+      "predictability",
+      "runtime_seconds",
+      "scenario",
+      "schedule",
+      "selected",
+      "tanker_proxy",
+      "zone_hours"
+     ],
+     "evaluations": 709,
+     "metrics": {
+      "mean": 433.32,
+      "worst10": 0.0,
+      "unmet": 24.13,
+      "empty_h": 9.42
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "local_search must be a boolean, got 'false' (the string \"false\" is truthy and would silently enable it)"
+   }
+  },
+  {
+   "case": "payload_cap_float_1p9",
+   "surface": "payload",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "keys": [
+      "arabic_sheet",
+      "baseline_objective",
+      "config",
+      "equity",
+      "evaluations",
+      "greedy_objective",
+      "max_concurrency",
+      "metrics",
+      "objective",
+      "predictability",
+      "runtime_seconds",
+      "scenario",
+      "schedule",
+      "selected",
+      "tanker_proxy",
+      "zone_hours"
+     ],
+     "evaluations": 373,
+     "metrics": {
+      "mean": 436.41,
+      "worst10": 0.0,
+      "unmet": 26.45,
+      "empty_h": 10.17
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "cap must be an integer, got 1.9"
+   }
+  },
+  {
+   "case": "payload_unknown_key_caps",
+   "surface": "payload",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "keys": [
+      "baselines",
+      "scenario"
+     ]
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "unknown payload key(s) ['caps'] for kind 'baselines': a typo key would silently fall back to defaults"
+   }
+  },
+  {
+   "case": "payload_blocks_string",
+   "surface": "payload",
+   "legacy": {
+    "status": "crash",
+    "detail": "TypeError: '<' not supported between instances of 'str' and 'int'"
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "blocks_per_zone must be an integer, got '4'"
+   }
+  },
+  {
+   "case": "payload_unmet_weight_nan",
+   "surface": "payload",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "keys": [
+      "arabic_sheet",
+      "baseline_objective",
+      "config",
+      "equity",
+      "evaluations",
+      "greedy_objective",
+      "max_concurrency",
+      "metrics",
+      "objective",
+      "predictability",
+      "runtime_seconds",
+      "scenario",
+      "schedule",
+      "selected",
+      "tanker_proxy",
+      "zone_hours"
+     ],
+     "evaluations": 304,
+     "metrics": {
+      "mean": 267.95,
+      "worst10": 0.0,
+      "unmet": 170.03,
+      "empty_h": 63.75
+     }
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "unmet_weight must be a finite number, got nan"
+   }
+  },
+  {
+   "case": "payload_weeks_float",
+   "surface": "payload",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "keys": [
+      "baselines",
+      "scenario"
+     ]
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "weeks must be an integer, got 2.5"
+   }
+  },
+  {
+   "case": "server_nonobject_body",
+   "surface": "server",
+   "legacy": {
+    "status": "crash",
+    "detail": "AttributeError: 'list' object has no attribute 'setdefault'"
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "HTTP 400 {'error': 'payload must be a JSON object'}"
+   }
+  },
+  {
+   "case": "server_kind_conflict",
+   "surface": "server",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "ran_kind": "optimise",
+     "evaluations": 373
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "HTTP 400 {'error': \"payload kind 'optimise' does not match route kind 'simulate'\"}"
+   }
+  },
+  {
+   "case": "ingest_typo_key_need",
+   "surface": "ingest",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "need_used": 65.0,
+     "need_intended": 10.0
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "unknown scenario key(s) ['need_litres_per_capita_dy']: a typo key would silently fall back to defaults"
+   }
+  },
+  {
+   "case": "ingest_zone_float_coerced",
+   "surface": "ingest",
+   "legacy": {
+    "status": "accepted",
+    "detail": {
+     "zone_j_used": [
+      0,
+      1
+     ]
+    }
+   },
+   "fixed": {
+    "status": "refused_named",
+    "detail": "zone_j entry must be an integer, got 0.9"
+   }
+  }
+ ],
+ "clean_controls": {
+  "strong_equal4_metrics": {
+   "mean": 356.65,
+   "worst10": 185.52,
+   "unmet": 86.26,
+   "empty_h": 33.29
+  },
+  "published_cap1_metrics": {
+   "mean": 356.4,
+   "worst10": 237.94,
+   "unmet": 85.09,
+   "empty_h": 32.09
+  },
+  "headline_worst10_gain_pct": 28.3,
+  "arabic_sheet_sha256": "1e540ce0ba3ee530d3419b4ed1a461b9c776eae17f9c607ef04580f299ef275b",
+  "example_mini_metrics": {
+   "mean": 325.29,
+   "worst10": 0.0,
+   "unmet": 119.58,
+   "empty_h": 45.42
+  }
+ },
+ "preregistered_bars": {
+  "bar1_legacy_accepts_ge_80pct_and_ge_10_plausible_wrong": {
+   "legacy_accepted": 39,
+   "legacy_crash": 5,
+   "total": 44,
+   "accepted_pct": 88.6,
+   "plausible_wrong": 31,
+   "pass": true
+  },
+  "bar2_ge_3_headline_distortions_ge_1pct": {
+   "cases": [
+    "hh_negative_all",
+    "need_negative",
+    "persons_negative",
+    "phantom_zone_gap",
+    "rate_nan_whole_zone",
+    "rate_negative_whole_zone",
+    "diurnal_negative_entry",
+    "weeks_negative",
+    "rule_typo_deficit_dash_first",
+    "schedule_missing_zone"
+   ],
+   "count": 10,
+   "pass": true
+  },
+  "bar3_fixed_refuses_all_and_controls_identical": {
+   "fixed_refused": 44,
+   "total": 44,
+   "headline_gain_pct": 28.3,
+   "pass": true
+  }
+ }
+}

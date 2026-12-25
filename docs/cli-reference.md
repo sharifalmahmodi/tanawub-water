@@ -21,3 +21,10 @@ API: `GET /` (Arabic console), `GET /health`, `GET /metrics`,
 `GET /api/jobs/<id>`, `POST /api/baselines|simulate|optimise` with a
 JSON payload (`scenario`, `cap`, `rule`, `schedule`, ...). Optional
 `Authorization: Bearer $TANAWUB_TOKEN`.
+
+Input contract (0.4.0): corrupted/impossible inputs (non-finite or
+negative need/tank/rates, missing schedule zones, infeasible
+equal-hours requests, typo keys, mistyped values) are refused by
+name — CLI exit 2 with a named error, API HTTP 400/422 — instead of
+silently producing plausible-but-wrong metrics. See
+`docs/input-contract.json`.
