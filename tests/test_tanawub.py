@@ -133,8 +133,8 @@ def test_schedule_validation_overlap_and_cap():
     with pytest.raises(ValueError):
         Schedule({0: (6, 7)}).validate(4)
     with pytest.raises(ValueError):
-        Schedule({0: (6,), 1: (6,)}).validate(4, cap=1)
-    Schedule({0: (6,), 1: (12,)}).validate(4, cap=1)
+        Schedule({0: (6,), 1: (6,)}).validate(2, cap=1)
+    Schedule({0: (6,), 1: (12,)}).validate(2, cap=1)
 
 
 def test_schedule_roundtrip_and_zone_hours():
@@ -474,3 +474,165 @@ def test_optimise_guarded_rejects_other_budgets():
     twin = small_twin(weeks=2)
     with pytest.raises(ValueError):
         optimise_guarded(twin, OptimiseConfig(blocks_per_zone=2))
+
+
+# -- input contract (0.4.0) ------------------------------------------
+def test_scenario_cache_twin_contract_refusals():
+    """NaN/negative/phantom inputs refused by name (0.4.0); before,
+    they silently produced plausible-but-wrong metrics."""
+    import copy as _copy
+    from tanawub.domain import InputContractError
+    nan = float("nan")
+    sc = bundled_scenario("hetero1500", RAW)
+    sc.tank_cap[0] = nan
+    with pytest.raises(InputContractError):
+        Twin(sc, CACHE, DIURNAL)
+    sc = bundled_scenario("hetero1500", RAW)
+    sc.hh = [-h for h in sc.hh]
+    with pytest.raises(InputContractError):
+        Twin(sc, CACHE, DIURNAL)
+    sc = bundled_scenario("hetero1500", RAW)
+    sc.need_litres_per_capita_day = -65.0
+    with pytest.raises(InputContractError):
+        Twin(sc, CACHE, DIURNAL)
+    sc = bundled_scenario("hetero1500", RAW)
+    sc.pop = [0.0] * len(sc.pop)
+    with pytest.raises(InputContractError):
+        Twin(sc, CACHE, DIURNAL)
+    cache = _copy.deepcopy(CACHE)
+    cache.rates[1][cache.zone_j.index(0)] = nan
+    with pytest.raises(InputContractError):
+        RateCache(cache.rates, cache.zone_j, cache.junctions)
+    with pytest.raises(InputContractError):
+        RateCache(CACHE.rates, CACHE.zone_j,
+                  ["J1"] * CACHE.n_junctions)
+    sc = bundled_scenario("hetero1500", RAW)
+    sc.zone_j[sc.zone_j.index(0)] = 1  # scenario/cache mismatch
+    with pytest.raises(InputContractError):
+        Twin(sc, CACHE, DIURNAL)
+    twin = Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL)
+    with pytest.raises(InputContractError):
+        twin.simulate(baseline_equal4(), "deficit-first")  # typo rule
+    with pytest.raises(InputContractError):
+        Twin(bundled_scenario("hetero1500", RAW), CACHE,
+             [-0.5] + list(DIURNAL[1:]))
+    with pytest.raises(InputContractError):
+        Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL,
+             weeks=0)
+    with pytest.raises(InputContractError):
+        Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL,
+             weeks=-1)
+
+
+def test_schedule_identity_contract():
+    """Missing zone, duplicate keys, non-2h duration and wrapped /
+    mistyped starts refused; clean roundtrip unchanged."""
+    from tanawub.domain import InputContractError
+    twin = Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL)
+    missing = Schedule({z: s for z, s in
+                        baseline_equal4().blocks.items() if z != 3})
+    with pytest.raises(InputContractError):
+        twin.simulate(missing, "deficit_first")
+    # Explicit empty zone is legal (announced as no water).
+    explicit = Schedule({**baseline_equal4().blocks, 3: ()})
+    assert twin.simulate(explicit, "deficit_first") \
+        .worst_decile_litres_per_capita_week == 0.0
+    with pytest.raises(InputContractError):
+        Schedule.from_dict({"0": [[6, 2]], "00": [[12, 2]]})
+    with pytest.raises(InputContractError):
+        Schedule.from_dict({"0": [[6, 4]]})
+    with pytest.raises(InputContractError):
+        Schedule({0: (168,)})
+    with pytest.raises(InputContractError):
+        Schedule.from_dict({"0": [[6.9, 2]]})
+    with pytest.raises(InputContractError):
+        Schedule.from_dict({"0": [[True, 2]]})
+    assert Schedule.from_dict(baseline_equal4().to_dict()).blocks \
+        == baseline_equal4().blocks
+
+
+def test_optimise_config_contract():
+    """Float/bool cap, NaN/negative weight, empty/off-grid starts
+    and infeasible equal-hours refused by name."""
+    from tanawub.domain import InputContractError
+    twin = small_twin(weeks=1)
+    for kwargs in ({"cap": 1.5}, {"cap": True},
+                   {"blocks_per_zone": 4.5},
+                   {"unmet_weight": float("nan")},
+                   {"unmet_weight": -1.0},
+                   {"starts": ()}, {"starts": (7, 13)},
+                   {"starts": (6, 6)},
+                   {"max_local_passes": -1},
+                   {"blocks_per_zone": None, "total_blocks": -4},
+                   {"cap": 1, "blocks_per_zone": 15}):
+        with pytest.raises(InputContractError):
+            optimise(twin, OptimiseConfig(
+                local_search=False, **kwargs))
+
+
+def test_worker_payload_contract():
+    """Typo keys and silent coercions refused; clean payload runs."""
+    from tanawub.domain import InputContractError
+    import pathlib
+    mini = json.loads(pathlib.Path(
+        __file__).parent.parent.joinpath(
+            "examples/scenario_example.json").read_text())
+    for payload in (
+            {"kind": "baselines", "scenario": "hetero1500",
+             "caps": 2},
+            {"kind": "baselines", "scenario": "hetero1500",
+             "weeks": 2.5},
+            {"kind": "optimise", "scenario_file": mini,
+             "local_search": "false"},
+            {"kind": "optimise", "scenario_file": mini, "cap": 1.9},
+            {"kind": "optimise", "scenario_file": mini,
+             "blocks_per_zone": "4"},
+            {"kind": "optimise", "scenario_file": mini,
+             "unmet_weight": float("nan")},
+            {"kind": "simulate", "scenario": "hetero1500"}):
+        with pytest.raises(InputContractError):
+            run_payload(payload)
+    out = run_payload({"kind": "baselines",
+                       "scenario": "hetero1500"})
+    assert out["baselines"]["strong_equal4_deficit"]["metrics"][
+        "worst10"] == pytest.approx(185.52, abs=0.01)
+
+
+def test_server_payload_contract_400(tmp_path):
+    """Non-object body and route/payload kind conflict are HTTP
+    400, not a handler crash or a silently overridden kind."""
+    store = Store(str(tmp_path / "contract.db"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0),
+                                 make_handler(store))
+    thread = threading.Thread(target=server.serve_forever,
+                              daemon=True)
+    thread.start()
+    try:
+        port = server.server_address[1]
+        for body in (b"[1, 2]",
+                     b'{"kind": "optimise",'
+                     b' "scenario": "hetero1500"}'):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/simulate", data=body,
+                headers={"Content-Type": "application/json"})
+            with pytest.raises(urllib.error.HTTPError) as exc:
+                urllib.request.urlopen(req)
+            assert exc.value.code == 400
+    finally:
+        server.shutdown()
+
+
+def test_cli_contract_error_exit_2_and_clean_controls(capsys):
+    """CLI contract failures exit 2 with a named error; clean
+    headline metrics byte-identical to the published values."""
+    from tanawub.cli import main
+    with pytest.raises(SystemExit) as exc:
+        main(["baselines", "--scenario", "hetero1500",
+              "--weeks", "0"])
+    assert exc.value.code == 2
+    assert "weeks" in capsys.readouterr().err
+    twin = Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL)
+    assert twin.simulate(baseline_equal4(),
+                         "deficit_first").to_dict() == {
+        "mean": 356.65, "worst10": 185.52, "unmet": 86.26,
+        "empty_h": 33.29}
