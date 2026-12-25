@@ -41,11 +41,21 @@ from __future__ import annotations
 
 from bisect import bisect_right
 
-from .domain import (HOURS_PER_WEEK, RULE_DEFICIT_FIRST, Metrics,
-                     Scenario, Schedule)
+from .domain import (HOURS_PER_WEEK, RULES, RULE_DEFICIT_FIRST,
+                     InputContractError, Metrics, Scenario, Schedule,
+                     require_finite_number, require_int)
 from .hydraulics import RateCache
 
 _HEAD_EPS = 1e-6  # litres; see module docstring
+
+
+def validate_rule(rule: str) -> str:
+    """Refuse unknown filling rules by name: before 0.4.0 a typo
+    silently ran status-quo filling while reports echoed the typo."""
+    if rule not in RULES:
+        raise InputContractError(
+            f"unknown filling rule {rule!r}; expected one of {RULES}")
+    return rule
 
 
 class Twin:
@@ -54,11 +64,30 @@ class Twin:
     def __init__(self, scenario: Scenario, cache: RateCache,
                  diurnal: list[float], weeks: int = 6):
         scenario.validate()
-        if len(diurnal) != 24:
-            raise ValueError("diurnal pattern must have 24 entries")
+        if list(scenario.zone_j) != list(cache.zone_j):
+            raise InputContractError(
+                "scenario/cache zone mismatch: scenario zone_j "
+                f"{list(scenario.zone_j)} != rate-cache zone_j "
+                f"{list(cache.zone_j)}; rates would attach to the "
+                "wrong junctions")
+        require_int(weeks, "weeks")
+        if weeks < 1:
+            raise InputContractError(
+                "weeks must be >= 1 (weeks=0 crashes, weeks<0 "
+                "yields negative metrics)")
+        if not isinstance(diurnal, (list, tuple)) \
+                or len(diurnal) != 24:
+            raise InputContractError(
+                "diurnal pattern must have 24 entries")
+        for entry in diurnal:
+            if require_finite_number(entry, "diurnal entry") < 0:
+                raise InputContractError(
+                    "diurnal entries must be >= 0 (a negative entry "
+                    "breaks the monotone need prefix sums)")
         total = sum(diurnal)
         if total <= 0:
-            raise ValueError("diurnal pattern must sum positive")
+            raise InputContractError(
+                "diurnal pattern must sum positive")
         self.scenario = scenario
         self.cache = cache
         self.weeks = weeks
@@ -144,6 +173,7 @@ class Twin:
         """Simulate a rotation.  Returns Metrics, or (Metrics, detail)
         with per-household weekly litres-per-capita when detail=True.
         """
+        validate_rule(rule)
         schedule.validate(self.scenario.n_zones)
         sc = self.scenario
         n = sc.n_households
@@ -199,6 +229,7 @@ class Twin:
                            detail: bool = False):
         """Naive hour-by-hour simulator (test oracle; same semantics,
         no closed-form draining)."""
+        validate_rule(rule)
         schedule.validate(self.scenario.n_zones)
         sc = self.scenario
         n = sc.n_households

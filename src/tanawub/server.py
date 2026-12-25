@@ -243,6 +243,14 @@ def make_handler(store, token: str | None = None,
                     "/api/baselines": "baselines"}.get(self.path)
             if kind is None:
                 return self._send(404, {"error": "not found"})
+            if not isinstance(payload, dict):
+                return self._send(
+                    400, {"error": "payload must be a JSON object"})
+            if payload.get("kind", kind) != kind:
+                return self._send(
+                    400, {"error": f"payload kind "
+                                   f"{payload.get('kind')!r} does "
+                                   f"not match route kind {kind!r}"})
             payload.setdefault("kind", kind)
             job_id = store.enqueue(kind, payload)
             try:

@@ -5,7 +5,8 @@ import json
 
 from .analytics import equity_summary, predictability, tanker_proxy
 from .domain import (RULE_DEFICIT_FIRST, RULE_STATUS_QUO,
-                     OptimiseConfig, Schedule)
+                     InputContractError, OptimiseConfig, Schedule,
+                     require_finite_number, require_int)
 from .hydraulics import bundled_scenario, load_bundled
 from .ingest import scenario_from_dict
 from .report import arabic_sheet
@@ -14,8 +15,65 @@ from .tanawub import (baseline_equal2, baseline_equal4, optimise,
 from .twin import Twin
 
 
+_COMMON_KEYS = {"kind", "scenario", "scenario_file", "weeks"}
+_KIND_KEYS = {
+    "baselines": set(),
+    "simulate": {"schedule", "rule"},
+    "optimise": {"cap", "rule", "blocks_per_zone", "local_search",
+                 "unmet_weight"},
+}
+
+
+def validate_payload(payload) -> str:
+    """Strict job-payload contract (0.4.0): unknown/typo keys,
+    mistyped values and silent coercions (int truncation,
+    bool("false")) are refused by name.  Returns the job kind."""
+    if not isinstance(payload, dict):
+        raise InputContractError("job payload must be a JSON object")
+    kind = payload.get("kind", "optimise")
+    if kind not in _KIND_KEYS:
+        raise InputContractError(f"unknown job kind {kind!r}")
+    unknown = sorted(set(payload) - _COMMON_KEYS - _KIND_KEYS[kind])
+    if unknown:
+        raise InputContractError(
+            f"unknown payload key(s) {unknown} for kind {kind!r}: "
+            "a typo key would silently fall back to defaults")
+    if "weeks" in payload:
+        require_int(payload["weeks"], "weeks")
+        if payload["weeks"] < 1:
+            raise InputContractError("weeks must be >= 1")
+    if "scenario" in payload \
+            and not isinstance(payload["scenario"], str):
+        raise InputContractError("scenario must be a string name")
+    if "scenario_file" in payload \
+            and not isinstance(payload["scenario_file"], dict):
+        raise InputContractError(
+            "scenario_file must be a scenario object")
+    if kind == "simulate" and "schedule" not in payload:
+        raise InputContractError(
+            "simulate payload requires a schedule")
+    if kind == "optimise":
+        if "cap" in payload:
+            require_int(payload["cap"], "cap")
+        if "blocks_per_zone" in payload \
+                and payload["blocks_per_zone"] is not None:
+            require_int(payload["blocks_per_zone"],
+                        "blocks_per_zone")
+        if "local_search" in payload \
+                and not isinstance(payload["local_search"], bool):
+            raise InputContractError(
+                "local_search must be a boolean, got "
+                f"{payload['local_search']!r} (the string \"false\" "
+                "is truthy and would silently enable it)")
+        if "unmet_weight" in payload:
+            if require_finite_number(payload["unmet_weight"],
+                                     "unmet_weight") < 0:
+                raise InputContractError("unmet_weight must be >= 0")
+    return kind
+
+
 def twin_from_payload(payload: dict) -> Twin:
-    weeks = int(payload.get("weeks", 6))
+    weeks = payload.get("weeks", 6)
     if "scenario_file" in payload:
         scenario, cache, diurnal = scenario_from_dict(
             payload["scenario_file"])
@@ -27,8 +85,8 @@ def twin_from_payload(payload: dict) -> Twin:
 
 
 def run_payload(payload: dict) -> dict:
+    kind = validate_payload(payload)
     twin = twin_from_payload(payload)
-    kind = payload.get("kind", "optimise")
     population = sum(twin.scenario.pop)
     if kind == "baselines":
         out = {}
@@ -65,11 +123,11 @@ def run_payload(payload: dict) -> dict:
         }
     if kind == "optimise":
         config = OptimiseConfig(
-            cap=int(payload.get("cap", 1)),
+            cap=payload.get("cap", 1),
             rule=payload.get("rule", RULE_DEFICIT_FIRST),
             blocks_per_zone=payload.get("blocks_per_zone", 4),
-            local_search=bool(payload.get("local_search", True)),
-            unmet_weight=float(payload.get("unmet_weight", 0.5)))
+            local_search=payload.get("local_search", True),
+            unmet_weight=payload.get("unmet_weight", 0.5))
         result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
         metrics, detail = twin.simulate(
             result.schedule, config.rule, detail=True)

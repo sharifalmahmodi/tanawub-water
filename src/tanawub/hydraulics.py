@@ -20,7 +20,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .domain import Scenario
+from .domain import (InputContractError, Scenario,
+                     require_finite_number, validate_zone_j)
 
 _DATA = Path(__file__).parent / "data" / "benchmark-net3.json"
 
@@ -32,20 +33,63 @@ class RateCache:
                  junctions: list[str] | None = None,
                  pressure_m: list[list[float]] | None = None,
                  provenance: str = ""):
-        self.rates = rates_lph
+        self.n_zones = validate_zone_j(zone_j)
         self.zone_j = list(zone_j)
-        self.junctions = junctions or [str(i) for i in range(len(zone_j))]
-        self.pressure = pressure_m
-        self.provenance = provenance
         self.n_junctions = len(zone_j)
-        self.n_zones = max(zone_j) + 1 if zone_j else 0
+        if junctions is None:
+            junctions = [str(i) for i in range(self.n_junctions)]
+        if not isinstance(junctions, (list, tuple)) \
+                or len(junctions) != self.n_junctions \
+                or any(not isinstance(j, str) or not j
+                       for j in junctions):
+            raise InputContractError(
+                "junctions must be a list of non-empty id strings, "
+                "one per junction")
+        if len(set(junctions)) != len(junctions):
+            dupes = sorted({j for j in junctions
+                            if list(junctions).count(j) > 1})
+            raise InputContractError(
+                f"duplicate junction id(s) {dupes}: junction "
+                "identity must be unique or rates attach to the "
+                "wrong junction")
+        self.junctions = list(junctions)
+        if not isinstance(rates_lph, (list, tuple)):
+            raise InputContractError(
+                "rates_lph must be a list of mask rows")
         if len(rates_lph) != (1 << self.n_zones):
-            raise ValueError(
+            raise InputContractError(
                 f"expected {1 << self.n_zones} mask rows, "
                 f"got {len(rates_lph)}")
-        for row in rates_lph:
-            if len(row) != self.n_junctions:
-                raise ValueError("rate row length != junction count")
+        for mask, row in enumerate(rates_lph):
+            if not isinstance(row, (list, tuple)) \
+                    or len(row) != self.n_junctions:
+                raise InputContractError(
+                    "rate row length != junction count")
+            for j, rate in enumerate(row):
+                if require_finite_number(
+                        rate, f"rate mask {mask} junction "
+                        f"{self.junctions[j]}") < 0:
+                    raise InputContractError(
+                        f"rate mask {mask} junction "
+                        f"{self.junctions[j]} must be >= 0 (a "
+                        "negative or NaN rate is silently treated "
+                        "as a dry junction)")
+        self.rates = rates_lph
+        if pressure_m is not None:
+            if not isinstance(pressure_m, (list, tuple)) \
+                    or len(pressure_m) != (1 << self.n_zones) \
+                    or any(not isinstance(row, (list, tuple))
+                           or len(row) != self.n_junctions
+                           for row in pressure_m):
+                raise InputContractError(
+                    "pressure_m shape must match rates_lph")
+            for row in pressure_m:
+                for value in row:
+                    if require_finite_number(value, "pressure") < 0:
+                        raise InputContractError(
+                            "pressure values must be >= 0")
+        self.pressure = pressure_m
+        self.provenance = provenance
 
     def zone_total(self, mask: int, zone: int) -> float:
         return sum(self.rates[mask][j] for j in range(self.n_junctions)

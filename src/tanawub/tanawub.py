@@ -33,8 +33,8 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from .domain import (BLOCK_HOURS, HOURS_PER_WEEK, OptimiseConfig,
-                     Schedule)
+from .domain import (BLOCK_HOURS, HOURS_PER_WEEK, InputContractError,
+                     OptimiseConfig, Schedule)
 from .twin import Twin
 
 
@@ -120,7 +120,8 @@ def optimise(twin: Twin, config: OptimiseConfig | None = None
         total = config.blocks_per_zone * n_zones
     else:
         ceiling = [config.max_blocks_per_zone] * n_zones
-        total = config.total_blocks or 4 * n_zones
+        total = 4 * n_zones if config.total_blocks is None \
+            else config.total_blocks
 
     blocks: list[list[int]] = [[] for _ in range(n_zones)]
     # Joint greedy: add one feasible block at a time.
@@ -140,6 +141,9 @@ def optimise(twin: Twin, config: OptimiseConfig | None = None
         if bz < 0:
             break
         blocks[bz].append(bs)
+    # config.validate's feasibility checks guarantee greedy can
+    # place all `total` blocks, so the equal-hours floor cannot be
+    # silently broken by an infeasible request (0.4.0).
     greedy_objective = objective(blocks)
     current = greedy_objective
 
@@ -255,12 +259,13 @@ def optimise_guarded(twin: Twin,
     """
     config = config or OptimiseConfig()
     if config.blocks_per_zone != 4:
-        raise ValueError(
+        raise InputContractError(
             "optimise_guarded compares against the equal4 baseline "
             "and requires blocks_per_zone=4; use optimise() for "
             "other zone-hours budgets")
     result = optimise(twin, config)
     baseline_schedule = baseline_equal4(twin.scenario.n_zones)
+    baseline_schedule.validate(twin.scenario.n_zones, cap=config.cap)
     baseline_metrics = twin.simulate(baseline_schedule, config.rule)
     result.baseline_objective = baseline_metrics.objective(
         config.unmet_weight)

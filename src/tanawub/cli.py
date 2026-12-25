@@ -5,7 +5,8 @@ import argparse
 import json
 import sys
 
-from .domain import RULES, OptimiseConfig, Schedule
+from .domain import (RULES, InputContractError, OptimiseConfig,
+                     Schedule)
 from .hydraulics import bundled_scenario, bundled_scenario_names, load_bundled
 from .ingest import load_scenario_file
 from .report import arabic_sheet, english_summary
@@ -25,6 +26,17 @@ def _twin(args) -> Twin:
 
 
 def main(argv=None) -> None:
+    """CLI entry: contract/usage failures are named errors with
+    exit code 2, not tracebacks (0.4.0)."""
+    try:
+        _main(argv)
+    except (InputContractError, KeyError, FileNotFoundError,
+            json.JSONDecodeError) as exc:
+        print(f"tanawub: error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+
+
+def _main(argv=None) -> None:
     parser = argparse.ArgumentParser(
         prog="tanawub",
         description="Tanawub: intermittent water supply zone-rotation "
