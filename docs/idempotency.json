@@ -1,0 +1,95 @@
+{
+  "benchmark": "idempotency",
+  "version": "0.5.0",
+  "legacy_0_4_0_measured_live": {
+    "same_key_same_payload": {
+      "statuses": [
+        200,
+        200
+      ],
+      "job_ids": [
+        1,
+        2
+      ],
+      "jobs": 2
+    },
+    "same_key_diff_payload": {
+      "status": 200,
+      "job_id": 3,
+      "jobs": 3
+    },
+    "process_one_done_job": {
+      "reexecuted": true,
+      "audit_before": 3,
+      "audit_after": 4
+    },
+    "concurrent_same_key_x4": {
+      "job_ids": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "jobs_total": 7
+    }
+  },
+  "fixed": {
+    "same_key_same_payload": {
+      "statuses": [
+        200,
+        200
+      ],
+      "job_ids": [
+        1,
+        1
+      ],
+      "replay_flags": [
+        false,
+        true
+      ],
+      "results_identical": true,
+      "jobs": 1
+    },
+    "same_key_diff_payload": {
+      "status": 409,
+      "error": "Idempotency-Key 'retry-1' was already used for a different baselines request; refusing to reuse it for a different payload",
+      "jobs": 1
+    },
+    "invalid_key": {
+      "status": 400
+    },
+    "process_one_done_job": {
+      "reexecuted": false,
+      "audit_before": 1,
+      "audit_after": 1
+    },
+    "concurrent_same_key_x4": {
+      "job_ids": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "jobs_total": 2
+    },
+    "no_key_unchanged": {
+      "job_ids": [
+        3,
+        4
+      ],
+      "distinct": true
+    },
+    "failed_job_replay": {
+      "statuses": [
+        422,
+        422
+      ],
+      "job_ids": [
+        5,
+        5
+      ],
+      "replay": true,
+      "jobs_added_on_replay": 0
+    }
+  }
+}

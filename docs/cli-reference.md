@@ -22,6 +22,14 @@ API: `GET /` (Arabic console), `GET /health`, `GET /metrics`,
 JSON payload (`scenario`, `cap`, `rule`, `schedule`, ...). Optional
 `Authorization: Bearer $TANAWUB_TOKEN`.
 
+Idempotency (0.5.0): POST job endpoints accept an optional
+`Idempotency-Key` header (1-200 chars of `[A-Za-z0-9._:-]`).
+Same key + same payload replays the original job/result
+(`idempotent_replay: true`, no recompute); same key + different
+payload/kind is HTTP 409; invalid key is 400. The SDK client
+takes `idempotency_key=...`. Without a key, every POST is a new
+job, as before. See `docs/idempotency.json`.
+
 Input contract (0.4.0): corrupted/impossible inputs (non-finite or
 negative need/tank/rates, missing schedule zones, infeasible
 equal-hours requests, typo keys, mistyped values) are refused by
