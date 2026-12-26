@@ -124,6 +124,30 @@ no utility pilot claimed.
 *PIL rendering of the real benchmark output in
 `docs/input-contract.json`.*
 
+Retry-safe requests (0.5.0, pre-registered before measuring): the
+platform targets low-connectivity operators, yet a client retry
+after a dropped connection duplicated the job and the compute —
+measured live on 0.4.0, the same payload with the same
+`Idempotency-Key` created job_ids 1 and 2, the same key with a
+different payload was silently accepted as job 3, 4 concurrent
+same-key POSTs created 4 jobs, and re-processing a done job
+silently re-executed it and overwrote its result. Since 0.5.0 the
+key is stored with a canonical payload hash (schema v2, additive
+migration): a replay returns the original job_id/result with
+`idempotent_replay: true` and no recompute, the same key with a
+different payload/kind is HTTP 409, an invalid key is 400, a
+failed job replays its recorded 422, job execution is claimed
+atomically (queued -> running) so it runs at most once, and
+no-key requests behave exactly as before. The OpenAPI document
+also now reports the real package version instead of a stale
+0.1.0. Reproduce: `scripts/idempotency_benchmark.py`; full output
+`docs/idempotency.json`. Headline metrics unchanged (declared,
+not re-run).
+
+![Idempotency benchmark legacy vs fixed](docs/screenshots/08-idempotency.png)
+*PIL rendering of the real benchmark output in
+`docs/idempotency.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
@@ -210,5 +234,5 @@ pilots or revenue are claimed.
 
 Development was AI-assisted; design, algorithm and claims are the
 maintainer's, and every number above reproduces from
-`scripts/evaluate.py` or a test. 31 tests, CI on Python
+`scripts/evaluate.py` or a test. 40 tests, CI on Python
 3.10-3.12. MIT licence. Cite via CITATION.cff.

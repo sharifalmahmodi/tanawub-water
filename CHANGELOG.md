@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0 — 2026-12-26
+Retry-safe requests (idempotency), pre-registered before measuring.
+Measured live on unmodified 0.4.0 with a real threaded server +
+SQLite store: same payload + same Idempotency-Key twice created
+job_ids 1,2 (2 jobs); same key + different payload silently
+accepted as job 3 (HTTP 200); process_one on a done job
+re-executed it (audit 3 -> 4, result overwritten); 4 concurrent
+same-key POSTs created job_ids 4,5,6,7. Fix: Idempotency-Key
+(validated, 1-200 chars of [A-Za-z0-9._:-], else HTTP 400) stored
+with canonical payload hash + job_id (schema v2 additive
+migration, existing rows preserved); replay returns the original
+job_id/result with idempotent_replay=true and no recompute; same
+key + different kind/payload is HTTP 409; failed jobs replay the
+recorded 422; execution claimed atomically (queued -> running),
+done/failed jobs return/re-raise the recorded outcome; no-key
+behaviour unchanged; SDK client accepts idempotency_key; OpenAPI
+info.version now the real package version (was stale 0.1.0).
+Fixed: job_ids [1,1] jobs=1, conflict 409, concurrent [2,2,2,2],
+audit unchanged on re-process. New
+`scripts/idempotency_benchmark.py`, results
+`docs/idempotency.json`, screenshot 08, 40 tests (3 new).
+Headline metrics unchanged (declared, not re-run). Still
+simulation on benchmark networks, no utility pilot claimed.
+
 ## 0.4.0 — 2026-12-25
 Simulation input contract, pre-registered before measuring (pass:
 legacy silently accepts >= 80% of a corrupted-input grid with >= 10
