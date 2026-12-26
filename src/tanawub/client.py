@@ -11,14 +11,17 @@ class TanawubClient:
         self.base_url = base_url.rstrip("/")
         self.token = token
 
-    def _request(self, method: str, path: str, payload=None):
+    def _request(self, method: str, path: str, payload=None,
+                 idempotency_key: str | None = None):
         data = (json.dumps(payload).encode()
                 if payload is not None else None)
         req = urllib.request.Request(
             self.base_url + path, data=data, method=method,
             headers={"Content-Type": "application/json",
                      **({"Authorization": f"Bearer {self.token}"}
-                        if self.token else {})})
+                        if self.token else {}),
+                     **({"Idempotency-Key": idempotency_key}
+                        if idempotency_key else {})})
         with urllib.request.urlopen(req) as resp:
             return json.loads(resp.read().decode())
 
@@ -31,20 +34,26 @@ class TanawubClient:
     def benchmark(self):
         return self._request("GET", "/api/benchmark")
 
-    def baselines(self, scenario: str = "hetero1500"):
+    def baselines(self, scenario: str = "hetero1500",
+                  idempotency_key: str | None = None):
         return self._request("POST", "/api/baselines",
-                             {"scenario": scenario})
+                             {"scenario": scenario},
+                             idempotency_key=idempotency_key)
 
     def simulate(self, schedule: dict, scenario: str = "hetero1500",
-                 rule: str = "deficit_first"):
+                 rule: str = "deficit_first",
+                 idempotency_key: str | None = None):
         return self._request("POST", "/api/simulate", {
-            "scenario": scenario, "schedule": schedule, "rule": rule})
+            "scenario": scenario, "schedule": schedule, "rule": rule},
+            idempotency_key=idempotency_key)
 
     def optimise(self, scenario: str = "hetero1500", cap: int = 1,
-                 rule: str = "deficit_first", local_search: bool = True):
+                 rule: str = "deficit_first", local_search: bool = True,
+                 idempotency_key: str | None = None):
         return self._request("POST", "/api/optimise", {
             "scenario": scenario, "cap": cap, "rule": rule,
-            "local_search": local_search})
+            "local_search": local_search},
+            idempotency_key=idempotency_key)
 
     def job(self, job_id: int):
         return self._request("GET", f"/api/jobs/{job_id}")

@@ -11,7 +11,7 @@ from .tanawub import (baseline_equal2, baseline_equal4, optimise,
                      optimise_guarded)
 from .twin import Twin
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = ["InputContractError", "Metrics", "OptimiseConfig", "Scenario", "Schedule",
            "RateCache", "bundled_scenario", "load_bundled",
            "baseline_equal2", "baseline_equal4", "optimise",

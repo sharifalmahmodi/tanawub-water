@@ -148,9 +148,35 @@ def run_payload(payload: dict) -> dict:
 
 
 def process_one(store, job_id: int) -> dict:
+    """Execute a queued job at most once (0.5.0).
+
+    Before 0.5.0 calling this on a done job silently re-executed it
+    and overwrote the recorded result.  Now a done job returns its
+    recorded result, a failed job re-raises its recorded error, and
+    the queued->running claim is atomic so concurrent callers cannot
+    both execute.  A job still running elsewhere is waited on
+    briefly, then reported rather than duplicated.
+    """
+    import time as _time
     job = store.job(job_id)
     if not job:
         raise KeyError(f"job {job_id} not found")
+    if job["status"] in ("done", "failed"):
+        recorded = json.loads(job["result"] or "{}")
+        if job["status"] == "done":
+            return recorded
+        raise ValueError(recorded.get(
+            "error", f"job {job_id} previously failed"))
+    if not store.claim_job(job_id):
+        for _ in range(600):  # up to ~60 s for the winner
+            _time.sleep(0.1)
+            job = store.job(job_id)
+            if job["status"] in ("done", "failed"):
+                return process_one(store, job_id)
+        raise ValueError(
+            f"job {job_id} is still running elsewhere; "
+            "not duplicating it")
+    job = store.job(job_id)
     payload = json.loads(job["payload"])
     payload.setdefault("kind", job["kind"])
     try:

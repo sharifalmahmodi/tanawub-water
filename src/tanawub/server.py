@@ -15,6 +15,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .hydraulics import bundled_scenario_names, load_bundled
+from . import __version__
+from .store import IdempotencyConflict
 from .worker import process_one
 
 MAX_BODY_BYTES = 1_000_000
@@ -89,7 +91,14 @@ def _op(summary, responses=("200",)):
 
 
 def _job_op(summary):
-    op = _op(summary, ("200", "400", "413", "422", "429"))
+    op = _op(summary, ("200", "400", "409", "413", "422", "429"))
+    op["parameters"] = [{
+        "name": "Idempotency-Key", "in": "header", "required": False,
+        "schema": {"type": "string", "maxLength": 200},
+        "description": "Retry-safe request identity: same key + "
+                       "same payload replays the original job/result "
+                       "without recompute; same key + different "
+                       "payload is 409."}]
     op["requestBody"] = {"required": True, "content": {
         "application/json": {"schema": {"type": "object"}}}}
     return op
@@ -101,7 +110,7 @@ def _job_op(summary):
 # below is routed and every routed API path is described.
 OPENAPI = {
     "openapi": "3.1.0",
-    "info": {"title": "Tanawub API", "version": "0.1.0",
+    "info": {"title": "Tanawub API", "version": __version__,
              "description": "Intermittent water supply rotation "
                             "platform. Aggregate data only; no "
                             "household identity is accepted."},
@@ -252,13 +261,32 @@ def make_handler(store, token: str | None = None,
                                    f"{payload.get('kind')!r} does "
                                    f"not match route kind {kind!r}"})
             payload.setdefault("kind", kind)
-            job_id = store.enqueue(kind, payload)
+            key = self.headers.get("Idempotency-Key")
+            created = True
+            if key is not None:
+                if not (1 <= len(key) <= 200) or any(
+                        not (c.isascii() and (c.isalnum()
+                             or c in "._:-")) for c in key):
+                    return self._send(400, {"error":
+                        "Idempotency-Key must be 1-200 chars of "
+                        "[A-Za-z0-9._:-]"})
+                try:
+                    job_id, created = store.enqueue_idempotent(
+                        kind, payload, key)
+                except IdempotencyConflict as exc:
+                    return self._send(409, {"error": str(exc)})
+            else:
+                job_id = store.enqueue(kind, payload)
             try:
                 result = process_one(store, job_id)
             except Exception as exc:
                 return self._send(422, {"error": str(exc),
-                                        "job_id": job_id})
-            return self._send(200, {"job_id": job_id, "result": result})
+                                        "job_id": job_id,
+                                        "idempotent_replay":
+                                            not created})
+            return self._send(200, {"job_id": job_id,
+                                    "result": result,
+                                    "idempotent_replay": not created})
 
     return Handler
 

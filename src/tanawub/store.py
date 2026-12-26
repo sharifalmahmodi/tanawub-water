@@ -12,7 +12,7 @@ import sqlite3
 import threading
 import time
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def _locked(fn):
@@ -34,7 +34,21 @@ CREATE TABLE IF NOT EXISTS jobs(
   result TEXT, created REAL, finished REAL);
 CREATE TABLE IF NOT EXISTS audit(
   id INTEGER PRIMARY KEY, action TEXT, detail TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS idempotency_keys(
+  key TEXT PRIMARY KEY, kind TEXT, payload_hash TEXT,
+  job_id INTEGER, created REAL);
 """
+
+
+class IdempotencyConflict(ValueError):
+    """Same Idempotency-Key reused with a different kind/payload."""
+
+
+def payload_fingerprint(payload: dict) -> str:
+    """Canonical hash of a job payload (key order irrelevant)."""
+    return hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(",", ":"),
+        ensure_ascii=False).encode()).hexdigest()
 
 
 class Store:
@@ -60,14 +74,18 @@ class Store:
             raise ValueError(
                 f"database schema v{version} is newer than this build "
                 f"(v{SCHEMA_VERSION}); refusing to open it")
-        if version < 1:
+        if version < 2:
+            # v1 indexes + v2 (0.5.0) idempotency_keys table (created
+            # by SCHEMA above on any open; additive, rows untouched).
             self.db.executescript(
                 "CREATE INDEX IF NOT EXISTS idx_jobs_status_created "
                 "ON jobs(status, created);"
                 "CREATE INDEX IF NOT EXISTS idx_audit_created "
                 "ON audit(created);"
                 "CREATE INDEX IF NOT EXISTS idx_scenarios_fingerprint "
-                "ON scenarios(fingerprint);")
+                "ON scenarios(fingerprint);"
+                "CREATE INDEX IF NOT EXISTS idx_idempotency_job "
+                "ON idempotency_keys(job_id);")
             self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             self.db.commit()
 
@@ -156,6 +174,52 @@ class Store:
             (kind, json.dumps(payload), "queued", time.time()))
         self.db.commit()
         return cur.lastrowid
+
+    @_locked
+    def enqueue_idempotent(self, kind: str, payload: dict,
+                           key: str) -> tuple[int, bool]:
+        """Enqueue once per Idempotency-Key (0.5.0).
+
+        Returns (job_id, created).  A replay with the same kind and
+        canonically identical payload returns the original job_id
+        with created=False and inserts nothing; the same key with a
+        different kind/payload raises IdempotencyConflict instead of
+        silently becoming a second logical request.  Atomic under
+        the store lock, so concurrent retries cannot both create.
+        """
+        fingerprint = payload_fingerprint(payload)
+        row = self.db.execute(
+            "SELECT kind, payload_hash, job_id FROM "
+            "idempotency_keys WHERE key=?", (key,)).fetchone()
+        if row is not None:
+            if row["kind"] != kind or \
+                    row["payload_hash"] != fingerprint:
+                raise IdempotencyConflict(
+                    f"Idempotency-Key {key!r} was already used for a "
+                    f"different {row['kind']} request; refusing to "
+                    "reuse it for a different payload")
+            return int(row["job_id"]), False
+        cur = self.db.execute(
+            "INSERT INTO jobs(kind,payload,status,created) "
+            "VALUES(?,?,?,?)",
+            (kind, json.dumps(payload), "queued", time.time()))
+        job_id = cur.lastrowid
+        self.db.execute(
+            "INSERT INTO idempotency_keys"
+            "(key,kind,payload_hash,job_id,created) VALUES(?,?,?,?,?)",
+            (key, kind, fingerprint, job_id, time.time()))
+        self.db.commit()
+        return job_id, True
+
+    @_locked
+    def claim_job(self, job_id: int) -> bool:
+        """Atomically move queued -> running; True only for the
+        single caller that wins, so a job executes at most once."""
+        cur = self.db.execute(
+            "UPDATE jobs SET status='running' "
+            "WHERE id=? AND status='queued'", (job_id,))
+        self.db.commit()
+        return cur.rowcount == 1
 
     @_locked
     def finish_job(self, job_id: int, result: dict, status: str) -> None:
