@@ -340,7 +340,7 @@ def test_store_migration_backup_restore(tmp_path):
         " VALUES('old','abc',1.0);")
     conn.commit(); conn.close()
     store = Store(str(legacy))
-    assert store.schema_version() == 1
+    assert store.schema_version() == 2  # v2: idempotency_keys (0.5.0)
     assert store.list_scenarios()[0]["name"] == "old"  # rows preserved
     backup = tmp_path / "backup.db"
     store.backup(str(backup))
@@ -636,3 +636,85 @@ def test_cli_contract_error_exit_2_and_clean_controls(capsys):
                          "deficit_first").to_dict() == {
         "mean": 356.65, "worst10": 185.52, "unmet": 86.26,
         "empty_h": 33.29}
+
+
+# -- idempotency (0.5.0) ---------------------------------------------
+def test_enqueue_idempotent_replay_and_conflict(tmp_path):
+    from tanawub.store import IdempotencyConflict
+    store = Store(str(tmp_path / "idem.db"))
+    job_id, created = store.enqueue_idempotent(
+        "baselines", {"kind": "baselines", "weeks": 1}, "k1")
+    assert created
+    again, created2 = store.enqueue_idempotent(
+        "baselines", {"weeks": 1, "kind": "baselines"}, "k1")
+    assert again == job_id and not created2  # key order irrelevant
+    assert len(store.list_jobs(10)) == 1
+    with pytest.raises(IdempotencyConflict):
+        store.enqueue_idempotent(
+            "baselines", {"kind": "baselines", "weeks": 2}, "k1")
+    with pytest.raises(IdempotencyConflict):
+        store.enqueue_idempotent(
+            "optimise", {"kind": "baselines", "weeks": 1}, "k1")
+    assert store.schema_version() == 2
+
+
+def test_process_one_never_reexecutes_done_or_failed(tmp_path):
+    store = Store(str(tmp_path / "once.db"))
+    job_id = store.enqueue("baselines", {"weeks": 1})
+    first = process_one(store, job_id)
+    audit_len = len(store.audit_log(100))
+    assert process_one(store, job_id) == first
+    assert len(store.audit_log(100)) == audit_len
+    bad = store.enqueue("baselines", {"weeks": 0})
+    with pytest.raises(Exception):
+        process_one(store, bad)
+    audit_len = len(store.audit_log(100))
+    with pytest.raises(Exception):
+        process_one(store, bad)  # recorded failure, no recompute
+    assert len(store.audit_log(100)) == audit_len
+
+
+def test_api_idempotency_key_replay_conflict_and_invalid(tmp_path):
+    import json as _json
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    from tanawub.server import make_handler
+    store = Store(str(tmp_path / "api.db"))
+    server = ThreadingHTTPServer(
+        ("127.0.0.1", 0), make_handler(store, None, 0))
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever,
+                              daemon=True)
+    thread.start()
+
+    def post(payload, key=None):
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/api/baselines",
+            data=_json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json",
+                     **({"Idempotency-Key": key} if key else {})})
+        try:
+            with urllib.request.urlopen(req) as resp:
+                return resp.status, _json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            return exc.code, _json.loads(exc.read())
+
+    try:
+        s1, r1 = post({"weeks": 1}, "retry-1")
+        s2, r2 = post({"weeks": 1}, "retry-1")
+        assert (s1, s2) == (200, 200)
+        assert r1["job_id"] == r2["job_id"]
+        assert r1["idempotent_replay"] is False
+        assert r2["idempotent_replay"] is True
+        assert r1["result"] == r2["result"]
+        assert len(store.list_jobs(10)) == 1
+        s3, _ = post({"weeks": 2}, "retry-1")
+        assert s3 == 409
+        s4, _ = post({"weeks": 1}, "bad key")
+        assert s4 == 400
+        _, n1 = post({"weeks": 1})
+        _, n2 = post({"weeks": 1})
+        assert n1["job_id"] != n2["job_id"]  # no key: unchanged
+    finally:
+        server.shutdown()
