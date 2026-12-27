@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 — 2026-12-27
+CI equity gate (distribution door), pre-registered before measuring.
+Legacy measured live on unmodified 0.5.0: `tanawub gate` invalid
+choice (exit 2), no action.yml, `simulate` exit 0 for every valid
+schedule. Fix: `tanawub gate --baseline-schedule --candidate-schedule
+[--scenario] [--rule] [--max-worst-drop-pct 2]
+[--max-unmet-increase-pct 2] [--min-worst-decile] [--format
+text|json]` simulates both schedules on the same twin, exit 1 naming
+violations / 0 pass / 2 refusal by name; composite action.yml;
+examples/ci-gate fixtures (improved worst10 +25.45% passes, all-zones-
+same-hours worst10 -5.58% and unmet +10.00% fails); CI equity-gate job
+runs the shipped action and asserts the regressed fixture fails.
+New `scripts/ci_gate_benchmark.py`, results `docs/ci-gate.json`,
+screenshot 09, 42 tests (2 new). Residual declared: policy gate over
+twin simulation, thresholds are operator choice. Headline metrics
+unchanged (declared, not re-run). Not published to the GitHub
+Marketplace (listing is the owner's decision).
+
 ## 0.5.0 — 2026-12-26
 Retry-safe requests (idempotency), pre-registered before measuring.
 Measured live on unmodified 0.4.0 with a real threaded server +

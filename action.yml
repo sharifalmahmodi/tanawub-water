@@ -1,0 +1,64 @@
+name: "Tanawub equity gate"
+description: "Fail CI when a candidate water-rotation schedule regresses worst-decile delivery or unmet need vs a baseline schedule on the same twin simulation. Offline; schedules are files you supply."
+author: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
+branding:
+  icon: "check-circle"
+  color: "blue"
+inputs:
+  baseline-schedule:
+    description: "Baseline schedule JSON (zone -> [[start_hour, 2], ...])"
+    required: true
+  candidate-schedule:
+    description: "Candidate schedule JSON in the same format"
+    required: true
+  scenario:
+    description: "Bundled scenario name"
+    required: false
+    default: "hetero1500"
+  rule:
+    description: "Household filling rule"
+    required: false
+    default: "deficit_first"
+  max-worst-drop-pct:
+    description: "Largest allowed worst-decile drop, in percent"
+    required: false
+    default: "2"
+  max-unmet-increase-pct:
+    description: "Largest allowed unmet-need increase, in percent"
+    required: false
+    default: "2"
+  min-worst-decile:
+    description: "Optional floor for candidate worst decile, L/capita/week"
+    required: false
+    default: ""
+  python-version:
+    description: "Python version used to run Tanawub"
+    required: false
+    default: "3.12"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install Tanawub from this action's checkout
+      shell: bash
+      run: pip install --quiet "${{ github.action_path }}"
+    - name: Equity release gate
+      shell: bash
+      env:
+        TW_BASELINE: ${{ inputs.baseline-schedule }}
+        TW_CANDIDATE: ${{ inputs.candidate-schedule }}
+        TW_SCENARIO: ${{ inputs.scenario }}
+        TW_RULE: ${{ inputs.rule }}
+        TW_MAX_DROP: ${{ inputs.max-worst-drop-pct }}
+        TW_MAX_UNMET: ${{ inputs.max-unmet-increase-pct }}
+        TW_MIN_WORST: ${{ inputs.min-worst-decile }}
+      run: |
+        args=(gate --baseline-schedule "$TW_BASELINE"
+              --candidate-schedule "$TW_CANDIDATE"
+              --scenario "$TW_SCENARIO" --rule "$TW_RULE"
+              --max-worst-drop-pct "$TW_MAX_DROP"
+              --max-unmet-increase-pct "$TW_MAX_UNMET")
+        if [ -n "$TW_MIN_WORST" ]; then args+=(--min-worst-decile "$TW_MIN_WORST"); fi
+        tanawub "${args[@]}"

@@ -148,6 +148,28 @@ not re-run).
 *PIL rendering of the real benchmark output in
 `docs/idempotency.json`.*
 
+CI equity gate (0.6.0, pre-registered before measuring): Tanawub had
+no integration door — `tanawub gate` was an invalid choice, there was
+no GitHub Action, and `simulate` exited 0 for every valid schedule, so
+a rotation change that starves the worst decile could merge silently.
+Since 0.6.0, `tanawub gate --baseline-schedule --candidate-schedule`
+simulates both schedules on the same twin and exits 1 naming each
+violation when worst-decile delivery drops more than
+`--max-worst-drop-pct` (default 2%) or unmet need rises more than
+`--max-unmet-increase-pct` (default 2%), with an optional
+`--min-worst-decile` floor; refusals exit 2 by name. A composite
+`action.yml` ships the same gate for CI, and this repo's CI runs the
+shipped action on a passing fixture and asserts a regressed fixture
+(all zones opened at the same hours: worst decile 185.52 -> 175.16,
+-5.58%; unmet +10.00%) fails. Fixtures in `examples/ci-gate/`;
+reproduce `scripts/ci_gate_benchmark.py`, full output
+`docs/ci-gate.json`. It is a policy gate over twin simulation —
+thresholds are the operator's choice and passing is not field
+evidence. Headline metrics unchanged (declared, not re-run).
+
+![CI equity gate passing and regressed fixtures](docs/screenshots/09-ci-equity-gate.png)
+*PIL rendering of the real gate output in `docs/ci-gate.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
