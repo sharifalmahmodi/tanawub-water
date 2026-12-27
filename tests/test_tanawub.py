@@ -718,3 +718,47 @@ def test_api_idempotency_key_replay_conflict_and_invalid(tmp_path):
         assert n1["job_id"] != n2["job_id"]  # no key: unchanged
     finally:
         server.shutdown()
+
+
+def test_equity_gate_pass_fail_and_refusals():
+    from tanawub.domain import InputContractError, Metrics
+    from tanawub.gate import compare_metrics
+    base = Metrics(356.65, 185.52, 86.26, 33.29)
+    better = Metrics(354.26, 232.74, 79.41, 30.98)
+    worse = Metrics(340.16, 175.16, 94.88, 36.42)
+    assert compare_metrics(base, better)["passed"] is True
+    verdict = compare_metrics(base, worse)
+    assert verdict["passed"] is False
+    assert len(verdict["violations"]) == 2
+    # Mean rising cannot hide a worst-decile collapse.
+    sneaky = Metrics(400.0, 150.0, 86.26, 33.29)
+    assert compare_metrics(base, sneaky)["passed"] is False
+    # Floor and threshold validation refuse by name.
+    assert compare_metrics(base, better, min_worst_decile=300)["passed"] is False
+    for kwargs in ({"max_worst_drop_pct": -1}, {"max_unmet_increase_pct": True},
+                   {"min_worst_decile": float("nan")}):
+        try:
+            compare_metrics(base, better, **kwargs)
+        except InputContractError:
+            pass
+        else:
+            raise AssertionError(f"gate accepted {kwargs}")
+
+
+def test_equity_gate_cli_exit_codes():
+    import subprocess
+    import sys
+    root = __file__.rsplit("/tests/", 1)[0]
+    def run(candidate):
+        return subprocess.run(
+            [sys.executable, "-m", "tanawub", "gate",
+             "--baseline-schedule", "examples/ci-gate/baseline-schedule.json",
+             "--candidate-schedule", candidate],
+            cwd=root, capture_output=True, text=True,
+            env={"PATH": "/usr/bin:/bin", "PYTHONPATH": "src"})
+    ok = run("examples/ci-gate/candidate-improved.json")
+    assert ok.returncode == 0 and "gate PASS" in ok.stdout
+    bad = run("examples/ci-gate/candidate-regressed.json")
+    assert bad.returncode == 1 and "gate FAIL" in bad.stdout
+    missing = run("examples/ci-gate/nope.json")
+    assert missing.returncode == 2
