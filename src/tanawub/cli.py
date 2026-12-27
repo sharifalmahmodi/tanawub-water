@@ -8,6 +8,7 @@ import sys
 from .domain import (RULES, InputContractError, OptimiseConfig,
                      Schedule)
 from .hydraulics import bundled_scenario, bundled_scenario_names, load_bundled
+from .gate import compare_metrics
 from .ingest import load_scenario_file
 from .report import arabic_sheet, english_summary
 from .store import Store
@@ -69,6 +70,17 @@ def _main(argv=None) -> None:
                    help="greedy only, no local search")
     p.add_argument("--arabic-sheet", action="store_true")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("gate", help="CI equity gate: fail when a candidate "
+                                    "schedule regresses the worst decile "
+                                    "vs a baseline schedule (exit 1)")
+    common(p)
+    p.add_argument("--baseline-schedule", required=True)
+    p.add_argument("--candidate-schedule", required=True)
+    p.add_argument("--rule", choices=RULES, default="deficit_first")
+    p.add_argument("--max-worst-drop-pct", type=float, default=2.0)
+    p.add_argument("--max-unmet-increase-pct", type=float, default=2.0)
+    p.add_argument("--min-worst-decile", type=float, default=None)
+    p.add_argument("--format", choices=["text", "json"], default="text")
     p = sub.add_parser("backup", help="consistent SQLite backup")
     p.add_argument("--db", default="tanawub.db")
     p.add_argument("--out", required=True)
@@ -99,6 +111,35 @@ def _main(argv=None) -> None:
         serve(Store(args.db), args.host, args.port)
         return
     twin = _twin(args)
+    if args.cmd == "gate":
+        def load(path):
+            with open(path, encoding="utf-8") as fh:
+                return Schedule.from_dict(json.load(fh))
+        verdict = compare_metrics(
+            twin.simulate(load(args.baseline_schedule), args.rule),
+            twin.simulate(load(args.candidate_schedule), args.rule),
+            max_worst_drop_pct=args.max_worst_drop_pct,
+            max_unmet_increase_pct=args.max_unmet_increase_pct,
+            min_worst_decile=args.min_worst_decile)
+        if args.format == "json":
+            print(json.dumps(verdict, ensure_ascii=False, indent=2))
+        else:
+            b, c = verdict["baseline"], verdict["candidate"]
+            print(f"Tanawub equity gate — scenario {twin.scenario.name}, "
+                  f"rule {args.rule} (twin simulation, not field data)")
+            print(f"baseline  worst10 {b['worst10']} unmet {b['unmet']} "
+                  f"mean {b['mean']} L/capita/week")
+            print(f"candidate worst10 {c['worst10']} unmet {c['unmet']} "
+                  f"mean {c['mean']} L/capita/week")
+            print(f"change worst10 {verdict['worst_decile_change_pct']:+.2f}% "
+                  f"unmet {verdict['unmet_change_pct']:+.2f}% "
+                  f"mean {verdict['mean_change_pct']:+.2f}%")
+            for violation in verdict["violations"]:
+                print(f"FAIL: {violation}")
+            print("gate PASS" if verdict["passed"] else "gate FAIL")
+        if not verdict["passed"]:
+            raise SystemExit(1)
+        return
     if args.cmd == "baselines":
         for label, schedule, rule in [
                 ("baseline equal2 status-quo", baseline_equal2(),
