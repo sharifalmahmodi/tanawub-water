@@ -15,3 +15,21 @@ jobs:
       - run: python -m pytest tests -q
       - run: tanawub --help
       - run: tanawub baselines --scenario hetero1500
+  equity-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Passing candidate through the shipped action
+        uses: ./
+        with:
+          baseline-schedule: examples/ci-gate/baseline-schedule.json
+          candidate-schedule: examples/ci-gate/candidate-improved.json
+      - name: Regressed candidate must fail the gate
+        shell: bash
+        run: |
+          if tanawub gate \
+              --baseline-schedule examples/ci-gate/baseline-schedule.json \
+              --candidate-schedule examples/ci-gate/candidate-regressed.json; then
+            echo "gate wrongly passed a regressed schedule" >&2
+            exit 1
+          fi
