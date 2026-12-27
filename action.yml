@@ -1,5 +1,5 @@
 name: "Tanawub equity gate"
-description: "Fail CI when a candidate water-rotation schedule regresses worst-decile delivery or unmet need vs a baseline schedule on the same twin simulation. Offline; schedules are files you supply."
+description: "Fail CI when a water-rotation schedule regresses worst-decile delivery or unmet need vs a baseline schedule on the same twin simulation. Offline."
 author: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
 branding:
   icon: "check-circle"
