@@ -1,0 +1,66 @@
+{
+  "legacy_0_5_0_measured_live": {
+    "gate_subcommand": "invalid choice, exit 2",
+    "action_yml": "absent",
+    "simulate_exit_for_valid_schedule": 0
+  },
+  "scenario": "hetero1500",
+  "improved": {
+    "exit": 0,
+    "seconds": 0.298,
+    "passed": true,
+    "violations": [],
+    "baseline": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+    },
+    "candidate": {
+      "mean": 354.26,
+      "worst10": 232.74,
+      "unmet": 79.41,
+      "empty_h": 30.98
+    },
+    "worst_decile_change_pct": 25.453,
+    "unmet_change_pct": -7.936,
+    "mean_change_pct": -0.668,
+    "thresholds": {
+      "max_worst_drop_pct": 2.0,
+      "max_unmet_increase_pct": 2.0,
+      "min_worst_decile": null
+    }
+  },
+  "regressed": {
+    "exit": 1,
+    "seconds": 0.285,
+    "passed": false,
+    "violations": [
+      "worst decile 185.52 -> 175.16 L/capita/week (-5.58%, allowed drop 2.0%)",
+      "unmet need 86.26 -> 94.88 L/capita/week (+10.00%, allowed increase 2.0%)"
+    ],
+    "baseline": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+    },
+    "candidate": {
+      "mean": 340.16,
+      "worst10": 175.16,
+      "unmet": 94.88,
+      "empty_h": 36.42
+    },
+    "worst_decile_change_pct": -5.585,
+    "unmet_change_pct": 9.996,
+    "mean_change_pct": -4.624,
+    "thresholds": {
+      "max_worst_drop_pct": 2.0,
+      "max_unmet_increase_pct": 2.0,
+      "min_worst_decile": null
+    }
+  },
+  "floor_300_exit": 1,
+  "missing_file_exit": 2,
+  "residual": "twin simulation policy gate; thresholds are operator choice; passing is not field evidence"
+}
