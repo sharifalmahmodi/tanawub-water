@@ -130,6 +130,81 @@ def main() -> None:
     img.save(out / "03-arabic-rotation-sheet.png")
     print("wrote", out / "03-arabic-rotation-sheet.png")
 
+    stability_path = ROOT / "docs" / "stability.json"
+    if stability_path.exists():
+        stab = json.loads(stability_path.read_text(encoding="utf-8"))
+        if stab.get("complete"):
+            agg = stab["aggregates_transition_weeks"]
+            width, height = 1280, 760
+            img = Image.new("RGB", (width, height), BG)
+            draw = ImageDraw.Draw(img)
+            header(draw,
+                   "Schedule churn: re-optimising rewrites the "
+                   "announced rotation",
+                   "need drift 65 -> 72 -> 80 -> 58 -> 50 L/capita/day"
+                   " · hetero1500, cap 1 · objective / blocks moved",
+                   width)
+            cols = [40, 300, 610, 920]
+            y = 150
+            for x, label in zip(cols, ["week (need)", "fixed announced",
+                                       "re-optimise from scratch",
+                                       "stability-aware (0.7.0)"]):
+                draw.text((x, y), label,
+                          font=font("NotoSans-Bold.ttf", 22), fill=INK)
+            y += 52
+            for week in stab["weeks"]:
+                draw.text((cols[0], y),
+                          f"week {week['week']} ({week['need']})",
+                          font=font("NotoSans-Regular.ttf", 23),
+                          fill=INK)
+                for x, arm in zip(cols[1:], ("fixed", "scratch",
+                                              "stable")):
+                    row = week["arms"][arm]
+                    draw.text(
+                        (x, y),
+                        f"obj {row['objective']:.1f} · moved "
+                        f"{row['changed_blocks']}/16",
+                        font=font("NotoSans-Regular.ttf", 23),
+                        fill=TEAL_DARK if arm == "stable" else INK)
+                y += 48
+            y += 16
+            lines = [
+                f"Transition weeks: scratch moved "
+                f"{agg['scratch']['total_changed_blocks']} announced "
+                f"blocks total (mean "
+                f"{agg['scratch']['mean_changed_blocks_per_transition']}"
+                f"/16 per week); stable moved "
+                f"{agg['stable']['total_changed_blocks']} (mean "
+                f"{agg['stable']['mean_changed_blocks_per_transition']}"
+                f"/16).",
+                f"Mean objective fixed "
+                f"{agg['fixed']['mean_objective']} · scratch "
+                f"{agg['scratch']['mean_objective']} · stable "
+                f"{agg['stable']['mean_objective']} — stable retains "
+                f"{stab['verdict']['stable_retained_fraction_of_scratch_gain'] * 100:.1f}%"
+                f" of scratch's gain over fixed.",
+                f"Mean worst-decile fixed {agg['fixed']['mean_worst10']}"
+                f" · scratch {agg['scratch']['mean_worst10']} · stable "
+                f"{agg['stable']['mean_worst10']} L/capita/week; mean "
+                f"unmet {agg['fixed']['mean_unmet']} / "
+                f"{agg['scratch']['mean_unmet']} / "
+                f"{agg['stable']['mean_unmet']}.",
+            ]
+            for line in lines:
+                draw.text((40, y), line,
+                          font=font("NotoSans-Regular.ttf", 21),
+                          fill=INK)
+                y += 40
+            draw.text((40, height - 52),
+                      "Source: docs/stability.json "
+                      "(scripts/stability_benchmark.py, pre-registered)"
+                      " · simulation, benchmark network, modelled "
+                      "households",
+                      font=font("NotoSans-Regular.ttf", 18),
+                      fill=(90, 110, 118))
+            img.save(out / "10-stability-churn.png")
+            print("wrote", out / "10-stability-churn.png")
+
 
 if __name__ == "__main__":
     main()
