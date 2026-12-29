@@ -170,6 +170,42 @@ evidence. Headline metrics unchanged (declared, not re-run).
 ![CI equity gate passing and regressed fixtures](docs/screenshots/09-ci-equity-gate.png)
 *PIL rendering of the real gate output in `docs/ci-gate.json`.*
 
+Stability-aware re-optimisation (0.7.0, pre-registered before
+measuring): predictability is the product, yet the only
+re-optimisation path was from scratch — and it rewrites the
+announced rotation almost wholesale. On a need-drift stress
+sequence (65 → 72 → 80 → 58 → 50 L/capita/day, hetero1500, cap-1,
+published rotation announced at week 1), re-optimising from
+scratch each week moved 15, 8, 12 and 12 of the 16 announced blocks
+(mean 11.75/16 per transition) — at need 72 it moved 15/16 blocks
+for an objective gain of only +1.44 over holding the announced
+rotation fixed, because the objective surface is flat and the
+greedy path is arbitrary among near-optima. Holding fixed instead
+forfeits real equity as need drifts (mean objective over the four
+transition weeks 183.71 vs scratch 211.81; mean worst-decile 231.14
+vs 256.79). Since 0.7.0, `tanawub optimise --previous-schedule
+announced.json [--churn-penalty 3.0]` (API payload
+`previous_schedule` / `churn_penalty`) re-optimises from the
+announced schedule, moving a block only when the gain beats the
+penalty in objective units: it moved 0, 2, 3 and 4 blocks (9 total
+vs scratch's 47, mean 2.25/16) and retained 78.5% of scratch's
+mean-objective gain over fixed (205.78 vs 183.71 fixed / 211.81
+scratch; mean worst-decile 250.54, mean unmet 89.52 vs scratch
+89.95 and fixed 94.86). Losses printed: at need 72 the stable arm
+moved nothing and retained none of scratch's small gain, and at
+need 58 it retained only ~29% of that week's gain; its mean
+worst-decile stays below scratch's. The penalty is an operator
+policy knob (default 3.0, chosen a priori, not tuned on this
+sequence), churn counts announced blocks, not measured household
+behaviour, and the need sequence is a stress test, not a typical
+week. Reproduce: `scripts/stability_benchmark.py`; full output
+`docs/stability.json`. Headline metrics unchanged (declared, not
+re-run).
+
+![Schedule churn under drifting need](docs/screenshots/10-stability-churn.png)
+*PIL rendering of the real benchmark output in
+`docs/stability.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
@@ -256,5 +292,5 @@ pilots or revenue are claimed.
 
 Development was AI-assisted; design, algorithm and claims are the
 maintainer's, and every number above reproduces from
-`scripts/evaluate.py` or a test. 40 tests, CI on Python
+`scripts/evaluate.py` or a test. 45 tests, CI on Python
 3.10-3.12. MIT licence. Cite via CITATION.cff.

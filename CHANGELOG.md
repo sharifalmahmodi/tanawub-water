@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.7.0 — 2026-12-29
+Stability-aware re-optimisation (schedule churn), pre-registered
+before measuring (pass: scratch re-optimisation changes >= 4.0/16
+announced blocks per transition on average and beats fixed on mean
+objective; stable arm changes <= 50% of scratch's total, retains
+>= 50% of scratch's mean-objective gain over fixed, beats fixed).
+Need-drift stress sequence 65 -> 72 -> 80 -> 58 -> 50
+L/capita/day, hetero1500, cap-1 deficit-first, published rotation
+announced week 1: scratch moved 15/8/12/12 of 16 blocks per
+transition (47 total, mean 11.75/16; at need 72, 15/16 moved for
+objective +1.44 over fixed), fixed mean objective 183.71 vs
+scratch 211.81 over transition weeks. Fix: `optimise_stable()`
+re-optimises from the announced schedule maximising objective -
+churn_penalty * changed_blocks (default penalty 3.0, chosen a
+priori), same relocation/swap neighbourhoods; CLI
+`optimise --previous-schedule [--churn-penalty]`, API payload
+`previous_schedule`/`churn_penalty`, churn reported in the result.
+Stable moved 0/2/3/4 blocks (9 total, mean 2.25/16), mean objective
+205.78 — 78.5% of scratch's gain over fixed retained; mean
+worst-decile 250.54 (fixed 231.14, scratch 256.79), mean unmet
+89.52 (fixed 94.86, scratch 89.95). Losses: need 72 retained none
+of scratch's small gain, need 58 retained ~29% of that week's
+gain. Named refusals: negative/NaN/bool penalty, penalty without
+an announced schedule, announced block counts not matching
+blocks_per_zone, unequal-hours mode, local_search off. New
+`scripts/stability_benchmark.py`, results `docs/stability.json`,
+screenshot 10, 45 tests (3 new). Residual declared: penalty is an
+operator policy knob; churn counts announced blocks, not measured
+household behaviour; need sequence is a stress test. Headline
+metrics unchanged (declared, not re-run).
+
 ## 0.6.0 — 2026-12-27
 CI equity gate (distribution door), pre-registered before measuring.
 Legacy measured live on unmodified 0.5.0: `tanawub gate` invalid
