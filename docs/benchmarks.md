@@ -256,6 +256,44 @@ clean controls byte-identical (headline +28.3% unchanged).
 Reproduce: `scripts/input_contract_benchmark.py`; full output
 `docs/input-contract.json`.
 
+### Schedule churn and stability-aware re-optimisation (0.7.0)
+
+Pre-registered 2026-12-29 before any arm ran (pass bar in
+`scripts/stability_benchmark.py`). The published hetero1500 cap-1
+rotation is announced at need 65; need then drifts 72 → 80 → 58 →
+50 L/capita/day (stress sequence). Three arms per transition week:
+fixed announced rotation, `optimise()` from scratch, and
+`optimise_stable()` from the arm's previous announced schedule at
+the shipped default churn penalty 3.0 objective units per moved
+block. Objective = worst10 − 0.5·unmet; changed = announced 2 h
+blocks (zone, start) rewritten, of 16.
+
+| Week (need) | Fixed obj / moved | Scratch obj / moved | Stable obj / moved |
+|---|---|---|---|
+| 1 (65) | 195.39 / 0 | 195.39 / 0 | 195.39 / 0 |
+| 2 (72) | 160.32 / 0 | 161.76 / 15 | 160.32 / 0 |
+| 3 (80) | 119.91 / 0 | 128.94 / 8 | 128.06 / 2 |
+| 4 (58) | 223.56 / 0 | 245.59 / 12 | 230.01 / 3 |
+| 5 (50) | 231.04 / 0 | 310.96 / 12 | 304.74 / 4 |
+
+Transition-week means: objective fixed 183.71, scratch 211.81,
+stable 205.78 (78.5% of scratch's gain over fixed retained);
+worst-decile 231.14 / 256.79 / 250.54; unmet 94.86 / 89.95 /
+89.52; blocks moved in total 0 / 47 / 9 (mean 11.75/16 vs 2.25/16
+per transition). Reading: from-scratch re-optimisation rewrites
+most of the announced rotation every week — at need 72, 15/16
+blocks for +1.44 objective — because many rotations are
+near-optimal and the greedy path picks among them arbitrarily.
+Pricing churn at 3.0 keeps most of the equity gain while moving
+about a fifth as many announced blocks. Losses: at need 72 the
+stable arm retains none of scratch's small gain, at need 58 only
+~29% of that week's gain, and its mean worst-decile remains below
+scratch's. The penalty is an operator policy knob chosen a priori,
+not tuned on this sequence; churn counts announced blocks, not
+measured household behaviour. Reproduce:
+`scripts/stability_benchmark.py`; full output
+`docs/stability.json`.
+
 ## Honesty notes
 
 - The Python port reproduces the validated C prototype's baselines

@@ -1,0 +1,1456 @@
+{
+  "benchmark": "schedule churn under drifting need (0.7.0)",
+  "pre_registered": "2026-12-29, before any arm ran; see scripts/stability_benchmark.py docstring",
+  "scenario": "hetero1500 (EPANET Net3 benchmark, modelled households; no utility pilot)",
+  "regime": "cap 1, deficit-first, 4 blocks/zone, 6-week twin, objective worst10 - 0.5*unmet",
+  "needs_litres_per_capita_day": [
+    65,
+    72,
+    80,
+    58,
+    50
+  ],
+  "churn_penalty": 3.0,
+  "announced_week1_schedule": {
+    "0": [
+      [
+        6,
+        2
+      ],
+      [
+        18,
+        2
+      ],
+      [
+        42,
+        2
+      ],
+      [
+        72,
+        2
+      ]
+    ],
+    "1": [
+      [
+        12,
+        2
+      ],
+      [
+        30,
+        2
+      ],
+      [
+        48,
+        2
+      ],
+      [
+        84,
+        2
+      ]
+    ],
+    "2": [
+      [
+        54,
+        2
+      ],
+      [
+        60,
+        2
+      ],
+      [
+        90,
+        2
+      ],
+      [
+        114,
+        2
+      ]
+    ],
+    "3": [
+      [
+        66,
+        2
+      ],
+      [
+        78,
+        2
+      ],
+      [
+        96,
+        2
+      ],
+      [
+        126,
+        2
+      ]
+    ]
+  },
+  "weeks": [
+    {
+      "week": 1,
+      "need": 65,
+      "arms": {
+        "fixed": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.4,
+            "worst10": 237.94,
+            "unmet": 85.09,
+            "empty_h": 32.09
+          },
+          "objective": 195.39,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.0
+        },
+        "scratch": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.4,
+            "worst10": 237.94,
+            "unmet": 85.09,
+            "empty_h": 32.09
+          },
+          "objective": 195.39,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.0
+        },
+        "stable": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.4,
+            "worst10": 237.94,
+            "unmet": 85.09,
+            "empty_h": 32.09
+          },
+          "objective": 195.39,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.0
+        }
+      }
+    },
+    {
+      "week": 2,
+      "need": 72,
+      "arms": {
+        "fixed": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.65,
+            "worst10": 225.32,
+            "unmet": 130.01,
+            "empty_h": 44.23
+          },
+          "objective": 160.32,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.1
+        },
+        "scratch": {
+          "schedule": {
+            "0": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                120,
+                2
+              ]
+            ],
+            "1": [
+              [
+                18,
+                2
+              ],
+              [
+                36,
+                2
+              ],
+              [
+                54,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "2": [
+              [
+                30,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "3": [
+              [
+                6,
+                2
+              ],
+              [
+                24,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                162,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.07,
+            "worst10": 228.58,
+            "unmet": 133.64,
+            "empty_h": 44.74
+          },
+          "objective": 161.76,
+          "changed_blocks": 15,
+          "total_blocks": 16,
+          "evaluations": 2386,
+          "runtime_seconds": 167.1
+        },
+        "stable": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.65,
+            "worst10": 225.32,
+            "unmet": 130.01,
+            "empty_h": 44.23
+          },
+          "objective": 160.32,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 289,
+          "runtime_seconds": 26.0
+        }
+      }
+    },
+    {
+      "week": 3,
+      "need": 80,
+      "arms": {
+        "fixed": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.65,
+            "worst10": 211.56,
+            "unmet": 183.31,
+            "empty_h": 56.02
+          },
+          "objective": 119.91,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.1
+        },
+        "scratch": {
+          "schedule": {
+            "0": [
+              [
+                48,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ]
+            ],
+            "1": [
+              [
+                30,
+                2
+              ],
+              [
+                36,
+                2
+              ],
+              [
+                54,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "2": [
+              [
+                12,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                66,
+                2
+              ]
+            ],
+            "3": [
+              [
+                6,
+                2
+              ],
+              [
+                24,
+                2
+              ],
+              [
+                144,
+                2
+              ],
+              [
+                156,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.02,
+            "worst10": 223.6,
+            "unmet": 189.32,
+            "empty_h": 56.97
+          },
+          "objective": 128.94,
+          "changed_blocks": 8,
+          "total_blocks": 16,
+          "evaluations": 2578,
+          "runtime_seconds": 181.4
+        },
+        "stable": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                0,
+                2
+              ],
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                78,
+                2
+              ],
+              [
+                84,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 355.99,
+            "worst10": 220.77,
+            "unmet": 185.43,
+            "empty_h": 57.65
+          },
+          "objective": 128.06,
+          "changed_blocks": 2,
+          "total_blocks": 16,
+          "evaluations": 481,
+          "runtime_seconds": 42.7
+        }
+      }
+    },
+    {
+      "week": 4,
+      "need": 58,
+      "arms": {
+        "fixed": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 352.51,
+            "worst10": 246.65,
+            "unmet": 46.17,
+            "empty_h": 19.49
+          },
+          "objective": 223.56,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.1
+        },
+        "scratch": {
+          "schedule": {
+            "0": [
+              [
+                0,
+                2
+              ],
+              [
+                12,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                90,
+                2
+              ]
+            ],
+            "1": [
+              [
+                6,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                54,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                24,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ],
+              [
+                108,
+                2
+              ]
+            ],
+            "3": [
+              [
+                18,
+                2
+              ],
+              [
+                36,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                96,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.28,
+            "worst10": 262.76,
+            "unmet": 34.33,
+            "empty_h": 14.37
+          },
+          "objective": 245.59,
+          "changed_blocks": 12,
+          "total_blocks": 16,
+          "evaluations": 3442,
+          "runtime_seconds": 252.4
+        },
+        "stable": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                78,
+                2
+              ]
+            ],
+            "2": [
+              [
+                36,
+                2
+              ],
+              [
+                54,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                0,
+                2
+              ],
+              [
+                84,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 356.04,
+            "worst10": 249.54,
+            "unmet": 39.05,
+            "empty_h": 16.64
+          },
+          "objective": 230.01,
+          "changed_blocks": 3,
+          "total_blocks": 16,
+          "evaluations": 673,
+          "runtime_seconds": 58.7
+        }
+      }
+    },
+    {
+      "week": 5,
+      "need": 50,
+      "arms": {
+        "fixed": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                18,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ]
+            ],
+            "2": [
+              [
+                54,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "3": [
+              [
+                66,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                96,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 332.52,
+            "worst10": 241.03,
+            "unmet": 19.97,
+            "empty_h": 9.88
+          },
+          "objective": 231.04,
+          "changed_blocks": 0,
+          "total_blocks": 16,
+          "evaluations": 0,
+          "runtime_seconds": 0.1
+        },
+        "scratch": {
+          "schedule": {
+            "0": [
+              [
+                12,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                84,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ],
+            "1": [
+              [
+                6,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                66,
+                2
+              ],
+              [
+                114,
+                2
+              ]
+            ],
+            "2": [
+              [
+                18,
+                2
+              ],
+              [
+                60,
+                2
+              ],
+              [
+                102,
+                2
+              ],
+              [
+                138,
+                2
+              ]
+            ],
+            "3": [
+              [
+                0,
+                2
+              ],
+              [
+                36,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                120,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 352.05,
+            "worst10": 312.22,
+            "unmet": 2.51,
+            "empty_h": 1.3
+          },
+          "objective": 310.96,
+          "changed_blocks": 12,
+          "total_blocks": 16,
+          "evaluations": 3355,
+          "runtime_seconds": 240.7
+        },
+        "stable": {
+          "schedule": {
+            "0": [
+              [
+                6,
+                2
+              ],
+              [
+                42,
+                2
+              ],
+              [
+                72,
+                2
+              ],
+              [
+                132,
+                2
+              ]
+            ],
+            "1": [
+              [
+                12,
+                2
+              ],
+              [
+                30,
+                2
+              ],
+              [
+                78,
+                2
+              ],
+              [
+                120,
+                2
+              ]
+            ],
+            "2": [
+              [
+                36,
+                2
+              ],
+              [
+                90,
+                2
+              ],
+              [
+                114,
+                2
+              ],
+              [
+                162,
+                2
+              ]
+            ],
+            "3": [
+              [
+                0,
+                2
+              ],
+              [
+                48,
+                2
+              ],
+              [
+                84,
+                2
+              ],
+              [
+                126,
+                2
+              ]
+            ]
+          },
+          "metrics": {
+            "mean": 352.11,
+            "worst10": 306.53,
+            "unmet": 3.57,
+            "empty_h": 1.78
+          },
+          "objective": 304.74,
+          "changed_blocks": 4,
+          "total_blocks": 16,
+          "evaluations": 673,
+          "runtime_seconds": 58.5
+        }
+      }
+    }
+  ],
+  "complete": true,
+  "aggregates_transition_weeks": {
+    "fixed": {
+      "mean_objective": 183.71,
+      "mean_worst10": 231.14,
+      "mean_unmet": 94.86,
+      "total_changed_blocks": 0,
+      "mean_changed_blocks_per_transition": 0.0
+    },
+    "scratch": {
+      "mean_objective": 211.81,
+      "mean_worst10": 256.79,
+      "mean_unmet": 89.95,
+      "total_changed_blocks": 47,
+      "mean_changed_blocks_per_transition": 11.75
+    },
+    "stable": {
+      "mean_objective": 205.78,
+      "mean_worst10": 250.54,
+      "mean_unmet": 89.52,
+      "total_changed_blocks": 9,
+      "mean_changed_blocks_per_transition": 2.25
+    }
+  },
+  "verdict": {
+    "gap_materialises": true,
+    "stable_passes": true,
+    "scratch_gain_over_fixed_mean_objective": 28.1,
+    "stable_retained_fraction_of_scratch_gain": 0.7854,
+    "pass_bar": "gap: scratch mean changed >= 4.0/16 blocks per transition and scratch mean objective > fixed; stable: total changed <= 50% of scratch, retains >= 50% of scratch gain over fixed, beats fixed (pre-registered 2026-12-29)"
+  }
+}

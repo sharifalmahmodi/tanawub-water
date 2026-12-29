@@ -7,6 +7,10 @@ tanawub simulate --scenario hetero1500 --schedule rotation.json \
     --rule deficit_first --arabic-sheet
 tanawub optimise --scenario hetero1500 --cap 1 --rule deficit_first \
     --arabic-sheet [--fast] [--json]
+tanawub optimise --scenario hetero1500 \
+    --previous-schedule announced.json [--churn-penalty 3.0] [--json]
+tanawub gate --baseline-schedule old.json \
+    --candidate-schedule new.json [--format json]
 tanawub serve --db tanawub.db --host 127.0.0.1 --port 8766
 ```
 
@@ -29,6 +33,23 @@ Same key + same payload replays the original job/result
 payload/kind is HTTP 409; invalid key is 400. The SDK client
 takes `idempotency_key=...`. Without a key, every POST is a new
 job, as before. See `docs/idempotency.json`.
+
+Stability-aware re-optimisation (0.7.0): `--previous-schedule`
+re-optimises from the announced rotation, moving an announced block
+only when the objective gain beats `--churn-penalty` (default 3.0
+objective units per moved block); the result reports churn vs the
+announced schedule. `--churn-penalty` without
+`--previous-schedule` is refused (exit 2), as are a negative/NaN
+penalty and an announced schedule whose block counts do not match
+`--blocks-per-zone`. The API optimise payload accepts the same pair
+as `previous_schedule` / `churn_penalty`. See
+`docs/stability.json`.
+
+CI equity gate (0.6.0): `tanawub gate` simulates baseline and
+candidate schedules on the same twin and exits 1 naming violations
+when worst-decile delivery or unmet need regress beyond the
+thresholds (defaults 2% / 2%); refusals exit 2. See
+`docs/ci-gate.json`.
 
 Input contract (0.4.0): corrupted/impossible inputs (non-finite or
 negative need/tank/rates, missing schedule zones, infeasible

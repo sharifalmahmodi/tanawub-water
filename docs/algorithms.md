@@ -10,6 +10,7 @@
 | Greedy + relocation/swap local search | Ready-made search pattern | Joint across zones under cap/equal-hours/grid constraints; greedy-only ablation reported |
 | **TANAWUB** rotation formulation + objective + constraint set | **From scratch** by Sharif Ahmed Mohammed Musaed AL-MAHMODI | This document; ablations: no-deficit (schedule-only), no-local-search, cap 2/4, unequal hours |
 | Weighted Gini / decile profile | Ready-made | Equity reporting only |
+| Churn-penalised re-optimisation (0.7.0) | Adapted: stability/regularisation penalty pattern (cf. schedule-stability penalties in operations research) applied to announced blocks | Objective minus penalty x changed announced blocks, local search from the announced schedule; measured before/after in docs/stability.json — from-scratch re-optimisation moved 47 announced blocks over four need-drift transitions, penalised re-optimisation moved 9 while retaining 78.5% of the objective gain over holding fixed |
 
 No component is claimed as world-first. The claimed gap, in searched
 sources, is the combination: household-level tank heterogeneity +
