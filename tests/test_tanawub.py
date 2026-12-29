@@ -16,9 +16,10 @@ from tanawub.ingest import scenario_from_dict
 from tanawub.report import arabic_sheet, english_summary
 from tanawub.server import make_handler
 from tanawub.store import Store
-from tanawub.tanawub import baseline_equal2, baseline_equal4, optimise
+from tanawub.tanawub import (baseline_equal2, baseline_equal4, optimise,
+                             optimise_stable, schedule_churn)
 from tanawub.twin import Twin
-from tanawub.worker import process_one, run_payload
+from tanawub.worker import process_one, run_payload, validate_payload
 from http.server import ThreadingHTTPServer
 
 CACHE, DIURNAL, RAW = load_bundled()
@@ -762,3 +763,98 @@ def test_equity_gate_cli_exit_codes():
     assert bad.returncode == 1 and "gate FAIL" in bad.stdout
     missing = run("examples/ci-gate/nope.json")
     assert missing.returncode == 2
+
+
+# -- stability-aware re-optimisation (0.7.0) -------------------------
+def test_schedule_churn_counts_announced_blocks():
+    from tanawub.domain import InputContractError
+    previous = Schedule({0: (6, 54), 1: (30, 102)})
+    same = schedule_churn(previous, previous)
+    assert same["changed_blocks"] == 0
+    assert same["changed_fraction"] == 0.0
+    moved = schedule_churn(previous, Schedule({0: (6, 60),
+                                               1: (36, 102)}))
+    assert moved["changed_blocks"] == 2
+    assert moved["removed_blocks"] == 2
+    assert moved["total_blocks"] == 4
+    assert moved["per_zone_changed"] == {"0": 1, "1": 1}
+    with pytest.raises(InputContractError):
+        schedule_churn(previous, {"0": [[6, 2]]})
+
+
+def test_optimise_stable_penalty_prices_announced_blocks():
+    twin = small_twin(weeks=2)
+    previous = Schedule({0: (6, 54), 1: (30, 102)})
+    config = OptimiseConfig(cap=1, blocks_per_zone=2)
+    announced_objective = twin.simulate(
+        previous, "deficit_first").objective()
+    # A prohibitive penalty returns the announced rotation unchanged.
+    frozen = optimise_stable(twin, previous, churn_penalty=1e6,
+                             config=config)
+    assert frozen.schedule.blocks == previous.blocks
+    assert frozen.churn["changed_blocks"] == 0
+    # At the shipped penalty the penalised objective never regresses
+    # below the announced schedule, and equal hours / cap hold.
+    result = optimise_stable(twin, previous, config=config)
+    assert result.selected == "tanawub_stable"
+    assert result.schedule.max_concurrency() <= 1
+    assert set(result.schedule.zone_hours().values()) == {4}
+    assert result.metrics.objective() \
+        - result.churn_penalty * result.churn["changed_blocks"] \
+        >= announced_objective - 1e-9
+    assert result.to_dict()["churn"] == result.churn
+    # Zero penalty is plain local search from the announced start:
+    # raw objective at least the announced schedule's.
+    free = optimise_stable(twin, previous, churn_penalty=0.0,
+                           config=config)
+    assert free.metrics.objective() >= announced_objective - 1e-9
+
+
+def test_optimise_stable_refusals_and_payload_contract():
+    import subprocess
+    import sys
+
+    from tanawub.domain import InputContractError
+    twin = small_twin(weeks=2)
+    previous = Schedule({0: (6, 54), 1: (30, 102)})
+    config = OptimiseConfig(cap=1, blocks_per_zone=2)
+    for kwargs in ({"churn_penalty": -1.0},
+                   {"churn_penalty": float("nan")},
+                   {"churn_penalty": True}):
+        with pytest.raises(InputContractError):
+            optimise_stable(twin, previous, config=config, **kwargs)
+    # Announced budget mismatch, unequal-hours mode and local search
+    # off are refused by name, not silently reinterpreted.
+    with pytest.raises(InputContractError):
+        optimise_stable(twin, Schedule({0: (6,), 1: (30, 102)}),
+                        config=config)
+    with pytest.raises(InputContractError):
+        optimise_stable(twin, previous, config=OptimiseConfig(
+            cap=1, blocks_per_zone=None))
+    with pytest.raises(InputContractError):
+        optimise_stable(twin, previous, config=OptimiseConfig(
+            cap=1, blocks_per_zone=2, local_search=False))
+    with pytest.raises(InputContractError):
+        optimise_stable(twin, Schedule({0: (6, 54), 1: (30, 102),
+                                       2: (12, 60)}), config=config)
+    # Worker payload: penalty without an announced schedule, and a
+    # negative penalty, refuse; the pair together validates.
+    with pytest.raises(InputContractError):
+        validate_payload({"kind": "optimise", "churn_penalty": 3.0})
+    with pytest.raises(InputContractError):
+        validate_payload({"kind": "optimise",
+                          "previous_schedule": previous.to_dict(),
+                          "churn_penalty": -1.0})
+    assert validate_payload(
+        {"kind": "optimise",
+         "previous_schedule": previous.to_dict(),
+         "churn_penalty": 3.0}) == "optimise"
+    # CLI: --churn-penalty alone exits 2 naming the missing schedule.
+    root = __file__.rsplit("/tests/", 1)[0]
+    proc = subprocess.run(
+        [sys.executable, "-m", "tanawub", "optimise",
+         "--churn-penalty", "3.0"],
+        cwd=root, capture_output=True, text=True,
+        env={"PATH": "/usr/bin:/bin", "PYTHONPATH": "src"})
+    assert proc.returncode == 2
+    assert "previous-schedule" in proc.stderr
