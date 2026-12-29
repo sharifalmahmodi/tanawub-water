@@ -10,8 +10,9 @@ from .domain import (RULE_DEFICIT_FIRST, RULE_STATUS_QUO,
 from .hydraulics import bundled_scenario, load_bundled
 from .ingest import scenario_from_dict
 from .report import arabic_sheet
-from .tanawub import (baseline_equal2, baseline_equal4, optimise,
-                     optimise_guarded)
+from .tanawub import (DEFAULT_CHURN_PENALTY, baseline_equal2,
+                     baseline_equal4, optimise, optimise_guarded,
+                     optimise_stable)
 from .twin import Twin
 
 
@@ -20,7 +21,8 @@ _KIND_KEYS = {
     "baselines": set(),
     "simulate": {"schedule", "rule"},
     "optimise": {"cap", "rule", "blocks_per_zone", "local_search",
-                 "unmet_weight"},
+                 "unmet_weight", "previous_schedule",
+                 "churn_penalty"},
 }
 
 
@@ -69,6 +71,22 @@ def validate_payload(payload) -> str:
             if require_finite_number(payload["unmet_weight"],
                                      "unmet_weight") < 0:
                 raise InputContractError("unmet_weight must be >= 0")
+        if "previous_schedule" in payload \
+                and not isinstance(payload["previous_schedule"], dict):
+            raise InputContractError(
+                "previous_schedule must be a schedule object "
+                "zone -> block list")
+        if "churn_penalty" in payload:
+            if require_finite_number(payload["churn_penalty"],
+                                     "churn_penalty") < 0:
+                raise InputContractError(
+                    "churn_penalty must be >= 0 (a negative penalty "
+                    "rewards rewriting the announced rotation)")
+            if "previous_schedule" not in payload:
+                raise InputContractError(
+                    "churn_penalty without previous_schedule would "
+                    "be silently ignored; pass the announced "
+                    "schedule to re-optimise stably from")
     return kind
 
 
@@ -128,7 +146,15 @@ def run_payload(payload: dict) -> dict:
             blocks_per_zone=payload.get("blocks_per_zone", 4),
             local_search=payload.get("local_search", True),
             unmet_weight=payload.get("unmet_weight", 0.5))
-        result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
+        if "previous_schedule" in payload:
+            result = optimise_stable(
+                twin,
+                Schedule.from_dict(payload["previous_schedule"]),
+                churn_penalty=payload.get("churn_penalty",
+                                          DEFAULT_CHURN_PENALTY),
+                config=config)
+        else:
+            result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
         metrics, detail = twin.simulate(
             result.schedule, config.rule, detail=True)
         out = result.to_dict()

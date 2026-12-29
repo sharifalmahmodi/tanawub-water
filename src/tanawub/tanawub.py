@@ -34,8 +34,15 @@ import time
 from dataclasses import dataclass
 
 from .domain import (BLOCK_HOURS, HOURS_PER_WEEK, InputContractError,
-                     OptimiseConfig, Schedule)
+                     OptimiseConfig, Schedule, require_finite_number)
 from .twin import Twin
+
+# Default stability price (0.7.0): objective units
+# (L/capita/week of worst10 - 0.5*unmet) a moved announced block
+# must earn back before re-optimisation may move it.  Chosen a
+# priori at ~1.3% of the headline worst decile per moved block;
+# measured, not tuned, in docs/stability.json.
+DEFAULT_CHURN_PENALTY = 3.0
 
 
 @dataclass
@@ -48,9 +55,11 @@ class OptimiseResult:
     greedy_objective: float | None = None
     selected: str = "tanawub"
     baseline_objective: float | None = None
+    churn: dict | None = None
+    churn_penalty: float | None = None
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "schedule": self.schedule.to_dict(),
             "zone_hours": {str(z): h for z, h in
                            self.schedule.zone_hours().items()},
@@ -75,6 +84,10 @@ class OptimiseResult:
             "evaluations": self.evaluations,
             "runtime_seconds": round(self.runtime_seconds, 2),
         }
+        if self.churn is not None:
+            out["churn"] = self.churn
+            out["churn_penalty"] = self.churn_penalty
+        return out
 
 
 def _feasible(blocks: list[list[int]], zone: int, start: int, cap: int,
@@ -145,13 +158,32 @@ def optimise(twin: Twin, config: OptimiseConfig | None = None
     # place all `total` blocks, so the equal-hours floor cannot be
     # silently broken by an infeasible request (0.4.0).
     greedy_objective = objective(blocks)
-    current = greedy_objective
+    if config.local_search:
+        _local_search(blocks, objective, config, n_zones,
+                      greedy_objective)
 
-    # Local search: relocate single blocks while improving, then
-    # swap block start times between zones (escapes local optima
-    # that single relocations cannot, because under a concurrency
-    # cap the improving slot is usually occupied by another zone),
-    # alternating until neither neighbourhood improves.
+    schedule = Schedule({z: tuple(blocks[z]) for z in range(n_zones)})
+    schedule.validate(n_zones, cap=config.cap)
+    metrics = twin.simulate(schedule, config.rule)
+    return OptimiseResult(
+        schedule=schedule, metrics=metrics, config=config,
+        evaluations=evaluations,
+        runtime_seconds=time.perf_counter() - started,
+        greedy_objective=greedy_objective)
+
+
+def _local_search(blocks, objective, config, n_zones, current):
+    """Relocation + cross-zone swap local search, in place.
+
+    Relocate single blocks while improving, then swap block start
+    times between zones (escapes local optima that single
+    relocations cannot, because under a concurrency cap the
+    improving slot is usually occupied by another zone),
+    alternating until neither neighbourhood improves.  ``objective``
+    is whatever scalar the caller maximises -- the raw twin
+    objective in optimise(), the churn-penalised objective in
+    optimise_stable().  Returns the final objective value.
+    """
     def relocation_passes(current: float) -> float:
         for _pass in range(config.max_local_passes):
             improved = False
@@ -162,7 +194,8 @@ def optimise(twin: Twin, config: OptimiseConfig | None = None
                     for s in config.starts:
                         if s == orig:
                             continue
-                        if not _feasible(blocks, z, s, config.cap, skip=b):
+                        if not _feasible(blocks, z, s, config.cap,
+                                         skip=b):
                             continue
                         blocks[z][b] = s
                         value = objective(blocks)
@@ -200,16 +233,140 @@ def optimise(twin: Twin, config: OptimiseConfig | None = None
                             best_pair = (z1, b1, z2, b2)
         return best_value, best_pair
 
-    if config.local_search:
-        current = relocation_passes(current)
-        for _round in range(config.max_local_passes):
-            value, pair = best_swap(current)
-            if pair is None:
-                break
-            z1, b1, z2, b2 = pair
-            blocks[z1][b1], blocks[z2][b2] = blocks[z2][b2], blocks[z1][b1]
-            current = relocation_passes(value)
+    current = relocation_passes(current)
+    for _round in range(config.max_local_passes):
+        value, pair = best_swap(current)
+        if pair is None:
+            break
+        z1, b1, z2, b2 = pair
+        blocks[z1][b1], blocks[z2][b2] = blocks[z2][b2], blocks[z1][b1]
+        current = relocation_passes(value)
+    return current
 
+
+def _changed_blocks(previous: Schedule,
+                    blocks: list[list[int]]) -> int:
+    """Blocks in ``blocks`` that were not announced in ``previous``
+    (same zone, same start).  With equal block counts this equals
+    the number of announced blocks removed, i.e. half the Hamming
+    distance between the two rotations at block level."""
+    return sum(1 for z, starts in enumerate(blocks)
+               for s in starts if s not in previous.blocks.get(z, ()))
+
+
+def schedule_churn(previous: Schedule, candidate: Schedule) -> dict:
+    """How much of an announced rotation a candidate rewrites.
+
+    The unit households plan around is the announced 2 h block
+    (zone, start), so churn counts blocks, not hours: a block moved
+    by any amount is one changed announcement.  ``changed_blocks``
+    counts candidate blocks absent from ``previous``;
+    ``removed_blocks`` the converse (equal when block counts match).
+    """
+    if not isinstance(previous, Schedule) \
+            or not isinstance(candidate, Schedule):
+        raise InputContractError(
+            "schedule_churn requires Schedule objects, got "
+            f"{type(previous).__name__} and "
+            f"{type(candidate).__name__}")
+    zones = sorted(set(previous.blocks) | set(candidate.blocks))
+    per_zone = {}
+    changed = removed = total = 0
+    for z in zones:
+        prev = set(previous.blocks.get(z, ()))
+        cand = set(candidate.blocks.get(z, ()))
+        per_zone[str(z)] = len(cand - prev)
+        changed += len(cand - prev)
+        removed += len(prev - cand)
+        total += len(cand)
+    return {
+        "changed_blocks": changed,
+        "removed_blocks": removed,
+        "total_blocks": total,
+        "changed_fraction": round(changed / total, 4) if total else 0.0,
+        "per_zone_changed": per_zone,
+    }
+
+
+def optimise_stable(twin: Twin, previous: Schedule,
+                    churn_penalty: float = DEFAULT_CHURN_PENALTY,
+                    config: OptimiseConfig | None = None
+                    ) -> OptimiseResult:
+    """Stability-aware re-optimisation (0.7.0).
+
+    The rotation's predictability claim cuts both ways: when need
+    changes and the operator re-optimises from scratch, the new
+    optimum can flip announced zone days/hours wholesale, and
+    households lose the windows they planned storage around; holding
+    the announced rotation fixed instead forfeits equity as inputs
+    drift (measured in docs/stability.json).  This re-optimises
+    starting from the announced schedule, maximising
+
+        twin objective - churn_penalty * changed_blocks
+
+    with the same relocation/swap neighbourhoods as optimise(), so
+    an announced block moves only when the move earns back more
+    than ``churn_penalty`` objective units.  The result is therefore
+    never worse than the announced schedule under the penalised
+    objective; its raw objective may sit below a from-scratch
+    optimum -- that gap is the measured price of predictability,
+    reported via ``churn`` in the result, not hidden.  The 0.2.0
+    abundance guard is deliberately not applied here: replacing the
+    result with the strong baseline would maximise churn, the exact
+    failure this mode exists to avoid.
+
+    Equal-hours only: ``previous`` must already carry
+    ``config.blocks_per_zone`` blocks in every zone (changing the
+    zone-hours budget is a different announcement decision).
+    Off-grid announced starts are preserved if kept; moved blocks
+    land on the announceable grid like everywhere else.
+    """
+    config = config or OptimiseConfig()
+    n_zones = twin.scenario.n_zones
+    config.validate(n_zones)
+    penalty = require_finite_number(churn_penalty, "churn_penalty")
+    if penalty < 0:
+        raise InputContractError(
+            "churn_penalty must be >= 0 (a negative penalty rewards "
+            "rewriting the announced rotation)")
+    if not isinstance(previous, Schedule):
+        raise InputContractError(
+            "previous schedule must be a Schedule, got "
+            f"{type(previous).__name__}")
+    previous.validate(n_zones, cap=config.cap)
+    if config.blocks_per_zone is None:
+        raise InputContractError(
+            "optimise_stable preserves the announced equal-hours "
+            "budget and requires blocks_per_zone to be set; use "
+            "optimise() for unequal-hours budgets")
+    counts = {z: len(previous.blocks[z]) for z in range(n_zones)}
+    if set(counts.values()) != {config.blocks_per_zone}:
+        raise InputContractError(
+            f"previous schedule block counts {counts} do not match "
+            f"blocks_per_zone={config.blocks_per_zone}: stability "
+            "re-optimisation moves announced blocks, it does not "
+            "silently change the zone-hours budget")
+    if not config.local_search:
+        raise InputContractError(
+            "optimise_stable requires local_search=True; with it off "
+            "the announced schedule would be returned unchanged "
+            "labelled re-optimised")
+    started = time.perf_counter()
+    evaluations = 0
+
+    def objective(blocks: list[list[int]]) -> float:
+        nonlocal evaluations
+        evaluations += 1
+        schedule = Schedule({z: tuple(blocks[z])
+                             for z in range(n_zones)})
+        return (twin.simulate(schedule, config.rule).objective(
+                    config.unmet_weight)
+                - penalty * _changed_blocks(previous, blocks))
+
+    blocks = [list(previous.blocks[z]) for z in range(n_zones)]
+    announced_objective = objective(blocks)
+    _local_search(blocks, objective, config, n_zones,
+                  announced_objective)
     schedule = Schedule({z: tuple(blocks[z]) for z in range(n_zones)})
     schedule.validate(n_zones, cap=config.cap)
     metrics = twin.simulate(schedule, config.rule)
@@ -217,7 +374,9 @@ def optimise(twin: Twin, config: OptimiseConfig | None = None
         schedule=schedule, metrics=metrics, config=config,
         evaluations=evaluations,
         runtime_seconds=time.perf_counter() - started,
-        greedy_objective=greedy_objective)
+        selected="tanawub_stable",
+        churn=schedule_churn(previous, schedule),
+        churn_penalty=penalty)
 
 
 # -- Baselines -------------------------------------------------------

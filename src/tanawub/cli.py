@@ -12,8 +12,9 @@ from .gate import compare_metrics
 from .ingest import load_scenario_file
 from .report import arabic_sheet, english_summary
 from .store import Store
-from .tanawub import (baseline_equal2, baseline_equal4, optimise,
-                     optimise_guarded)
+from .tanawub import (DEFAULT_CHURN_PENALTY, baseline_equal2,
+                     baseline_equal4, optimise, optimise_guarded,
+                     optimise_stable)
 from .twin import Twin
 
 
@@ -68,6 +69,15 @@ def _main(argv=None) -> None:
     p.add_argument("--blocks-per-zone", type=int, default=4)
     p.add_argument("--fast", action="store_true",
                    help="greedy only, no local search")
+    p.add_argument("--previous-schedule",
+                   help="announced schedule JSON to re-optimise "
+                        "stably from (0.7.0): announced blocks move "
+                        "only when the gain beats --churn-penalty")
+    p.add_argument("--churn-penalty", type=float, default=None,
+                   help="objective units a moved announced block "
+                        f"must earn back (default "
+                        f"{DEFAULT_CHURN_PENALTY} with "
+                        "--previous-schedule)")
     p.add_argument("--arabic-sheet", action="store_true")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("gate", help="CI equity gate: fail when a candidate "
@@ -167,7 +177,23 @@ def _main(argv=None) -> None:
             cap=args.cap, rule=args.rule,
             blocks_per_zone=args.blocks_per_zone,
             local_search=not args.fast)
-        result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
+        if args.churn_penalty is not None \
+                and not args.previous_schedule:
+            raise InputContractError(
+                "--churn-penalty without --previous-schedule would "
+                "be silently ignored; pass the announced schedule "
+                "to re-optimise stably from")
+        if args.previous_schedule:
+            with open(args.previous_schedule, encoding="utf-8") as fh:
+                previous = Schedule.from_dict(json.load(fh))
+            result = optimise_stable(
+                twin, previous,
+                churn_penalty=(DEFAULT_CHURN_PENALTY
+                               if args.churn_penalty is None
+                               else args.churn_penalty),
+                config=config)
+        else:
+            result = optimise_guarded(twin, config) if config.blocks_per_zone == 4 else optimise(twin, config)
         if args.json:
             print(json.dumps(result.to_dict(), ensure_ascii=False,
                              indent=2))
@@ -177,6 +203,11 @@ def _main(argv=None) -> None:
             print(f"evaluations {result.evaluations}, "
                   f"runtime {result.runtime_seconds:.1f}s, "
                   f"max concurrency {result.schedule.max_concurrency()}")
+            if result.churn is not None:
+                print(f"churn vs announced schedule: "
+                      f"{result.churn['changed_blocks']}/"
+                      f"{result.churn['total_blocks']} blocks moved "
+                      f"at penalty {result.churn_penalty}")
         if args.arabic_sheet:
             print()
             print(arabic_sheet(result.schedule, result.metrics,
