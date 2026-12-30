@@ -858,3 +858,92 @@ def test_optimise_stable_refusals_and_payload_contract():
         env={"PATH": "/usr/bin:/bin", "PYTHONPATH": "src"})
     assert proc.returncode == 2
     assert "previous-schedule" in proc.stderr
+
+
+# -- equity-gate integrity (0.8.0) ------------------------------------
+def test_metrics_construction_refuses_corrupted_values():
+    """NaN/inf/negative/bool/string metrics and empty hours beyond
+    the 168-hour week refuse by name at construction; valid metrics
+    and the all-empty boundary are unchanged."""
+    from tanawub.domain import InputContractError, Metrics
+    valid = Metrics(356.65, 185.52, 86.26, 33.29)
+    assert valid.objective() == pytest.approx(142.39)
+    assert Metrics(0.0, 0.0, 0.0, 168.0).empty_hours_per_household_week \
+        == 168.0
+    for args in ((356.65, float("nan"), 86.26, 33.29),
+                 (356.65, float("inf"), 86.26, 33.29),
+                 (356.65, 185.52, float("nan"), 33.29),
+                 (-1.0, 185.52, 86.26, 33.29),
+                 (356.65, 185.52, -5.0, 33.29),
+                 (356.65, 185.52, 86.26, 999.0),
+                 (356.65, True, 86.26, 33.29),
+                 (356.65, "185", 86.26, 33.29)):
+        with pytest.raises(InputContractError):
+            Metrics(*args)
+
+
+def test_gate_refuses_bypass_mutated_metrics():
+    """A mutated/bypass-constructed Metrics object cannot disarm
+    the gate: NaN comparisons are all False, so compare_metrics
+    re-validates both objects instead of passing silently."""
+    from tanawub.domain import InputContractError, Metrics
+    from tanawub.gate import compare_metrics
+    base = Metrics(356.65, 185.52, 86.26, 33.29)
+    for field, value in (
+            ("worst_decile_litres_per_capita_week", float("nan")),
+            ("unmet_litres_per_capita_week", float("nan")),
+            ("worst_decile_litres_per_capita_week", "185")):
+        corrupted = Metrics(356.65, 185.52, 86.26, 33.29)
+        object.__setattr__(corrupted, field, value)
+        with pytest.raises(InputContractError):
+            compare_metrics(base, corrupted)
+        with pytest.raises(InputContractError):
+            compare_metrics(corrupted, base)
+    with pytest.raises(InputContractError):
+        compare_metrics(base, {"worst10": 185.52})
+
+
+def test_gate_zero_baseline_strict_json_and_unmet_still_fails(
+        tmp_path, capsys):
+    """Percentage change from a zero baseline is null (undefined),
+    never +inf: the verdict is strict-JSON serialisable, unmet
+    rising from zero still fails, worst-decile rising from zero
+    still passes, and CLI text prints n/a instead of crashing."""
+    from tanawub.cli import main
+    from tanawub.domain import Metrics
+    from tanawub.gate import compare_metrics
+    zero = Metrics(0.0, 0.0, 0.0, 168.0)
+    verdict = compare_metrics(zero, Metrics(100.0, 50.0, 10.0, 10.0))
+    assert verdict["passed"] is False
+    assert verdict["worst_decile_change_pct"] is None
+    assert verdict["unmet_change_pct"] is None
+    json.dumps(verdict, allow_nan=False)  # strict JSON, no Infinity
+    rising = compare_metrics(zero, Metrics(100.0, 50.0, 0.0, 10.0))
+    assert rising["passed"] is True
+    # CLI: all-empty baseline (worst10 exactly 0) vs a real rotation.
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps(
+        {str(z): [] for z in range(4)}), encoding="utf-8")
+    candidate = tmp_path / "candidate.json"
+    candidate.write_text(json.dumps(baseline_equal4().to_dict()),
+                         encoding="utf-8")
+    main(["gate", "--baseline-schedule", str(empty),
+          "--candidate-schedule", str(candidate)])
+    out = capsys.readouterr().out
+    assert "n/a (zero baseline)" in out
+    assert "gate PASS" in out
+
+
+def test_twin_overflow_refuses_by_name_instead_of_nan_metrics():
+    """Finite-but-huge need overflows inside the twin; simulate
+    refuses by name instead of returning NaN unmet/objective that
+    the gate would pass against itself (0.7.0 behaviour)."""
+    import dataclasses
+
+    from tanawub.domain import InputContractError
+    scenario = dataclasses.replace(
+        bundled_scenario("hetero1500", RAW),
+        need_litres_per_capita_day=1e308)
+    twin = Twin(scenario, CACHE, DIURNAL, weeks=1)
+    with pytest.raises(InputContractError, match="unmet"):
+        twin.simulate(baseline_equal4(), "deficit_first")
