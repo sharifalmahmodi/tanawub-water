@@ -1,0 +1,140 @@
+{
+  "benchmark": "equity-gate integrity (0.8.0)",
+  "pre_registered": "2026-12-30, before the fix; see scripts/gate_integrity_benchmark.py docstring",
+  "corrupted_candidate_grid": [
+    {
+      "case": "worst10 NaN",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got nan",
+      "fixed_gate_on_bypassed_object": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got nan"
+    },
+    {
+      "case": "worst10 +inf",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got inf",
+      "fixed_gate_on_bypassed_object": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got inf"
+    },
+    {
+      "case": "worst10 -inf",
+      "legacy_gate": "fail",
+      "fixed_construction": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got -inf",
+      "fixed_gate_on_bypassed_object": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got -inf"
+    },
+    {
+      "case": "unmet NaN",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics unmet_litres_per_capita_week must be a finite number, got nan",
+      "fixed_gate_on_bypassed_object": "refused: metrics unmet_litres_per_capita_week must be a finite number, got nan"
+    },
+    {
+      "case": "mean +inf",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics mean_litres_per_capita_week must be a finite number, got inf",
+      "fixed_gate_on_bypassed_object": "refused: metrics mean_litres_per_capita_week must be a finite number, got inf"
+    },
+    {
+      "case": "mean -1",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics mean_litres_per_capita_week must be >= 0, got -1.0",
+      "fixed_gate_on_bypassed_object": "refused: metrics mean_litres_per_capita_week must be >= 0, got -1.0"
+    },
+    {
+      "case": "worst10 -50",
+      "legacy_gate": "fail",
+      "fixed_construction": "refused: metrics worst_decile_litres_per_capita_week must be >= 0, got -50.0",
+      "fixed_gate_on_bypassed_object": "refused: metrics worst_decile_litres_per_capita_week must be >= 0, got -50.0"
+    },
+    {
+      "case": "unmet -5",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics unmet_litres_per_capita_week must be >= 0, got -5.0",
+      "fixed_gate_on_bypassed_object": "refused: metrics unmet_litres_per_capita_week must be >= 0, got -5.0"
+    },
+    {
+      "case": "empty_h -1",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics empty_hours_per_household_week must be >= 0, got -1.0",
+      "fixed_gate_on_bypassed_object": "refused: metrics empty_hours_per_household_week must be >= 0, got -1.0"
+    },
+    {
+      "case": "empty_h 999",
+      "legacy_gate": "PASS (disarmed)",
+      "fixed_construction": "refused: metrics empty_hours_per_household_week must be <= 168 (hours in a week), got 999.0",
+      "fixed_gate_on_bypassed_object": "refused: metrics empty_hours_per_household_week must be <= 168 (hours in a week), got 999.0"
+    },
+    {
+      "case": "worst10 True",
+      "legacy_gate": "fail",
+      "fixed_construction": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got True",
+      "fixed_gate_on_bypassed_object": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got True"
+    },
+    {
+      "case": "worst10 string",
+      "legacy_gate": "crash TypeError",
+      "fixed_construction": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got '185'",
+      "fixed_gate_on_bypassed_object": "refused: metrics worst_decile_litres_per_capita_week must be a finite number, got '185'"
+    }
+  ],
+  "legacy_passed_count": 8,
+  "legacy_crashed_count": 1,
+  "grid_size": 12,
+  "fixed_refused_count": 12,
+  "overflow": {
+    "legacy": {
+      "measured_on": "unmodified 0.7.0, live, 2026-12-30",
+      "need_litres_per_capita_day": 1e+308,
+      "unmet": "NaN",
+      "objective": "NaN",
+      "gate_vs_itself_passed": true
+    },
+    "fixed": {
+      "outcome": "refused: metrics unmet_litres_per_capita_week must be a finite number, got nan"
+    }
+  },
+  "zero_baseline": {
+    "legacy": {
+      "passed": false,
+      "violations": [
+        "unmet increase"
+      ],
+      "worst_decile_change_pct": Infinity,
+      "unmet_change_pct": Infinity,
+      "mean_change_pct": Infinity,
+      "strict_json": false
+    },
+    "fixed": {
+      "passed": false,
+      "violations": [
+        "unmet need 0.00 -> 10.00 L/capita/week (from a zero baseline, percentage undefined, allowed increase 2.0%)"
+      ],
+      "worst_decile_change_pct": null,
+      "unmet_change_pct": null,
+      "mean_change_pct": null,
+      "strict_json": true
+    }
+  },
+  "controls": {
+    "bundled_strong_rounded_metrics": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+    },
+    "published_strong_rounded_metrics": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+    },
+    "valid_better_passes": true,
+    "valid_worse_violations": 2,
+    "valid_worse_worst_change_pct": -5.584,
+    "valid_objective": 142.39
+  },
+  "verdict": {
+    "gap_materialises": true,
+    "fix_passes": true,
+    "pass_bar": "gap: legacy passes >= 6 corrupted candidates, crashes >= 1, zero-baseline verdict not strict-JSON, legacy overflow NaN unmet with passing gate; fix: all grid cases refuse by name at construction and at the gate, overflow simulate refuses, zero-baseline pcts null + strict JSON + unmet violation preserved, controls hold (pre-registered 2026-12-30)"
+  },
+  "declared_residual": "validation bounds metrics to physically possible values; it does not judge whether finite metrics were honestly measured. Headline metrics not re-run; bundled control re-simulated only as a byte-identical check."
+}
