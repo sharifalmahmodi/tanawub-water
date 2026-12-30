@@ -947,3 +947,75 @@ def test_twin_overflow_refuses_by_name_instead_of_nan_metrics():
     twin = Twin(scenario, CACHE, DIURNAL, weeks=1)
     with pytest.raises(InputContractError, match="unmet"):
         twin.simulate(baseline_equal4(), "deficit_first")
+
+
+# -- resource envelope (0.9.0) ---------------------------------------
+def test_weeks_envelope_refuses_amplification_by_name(capsys):
+    """weeks had a lower bound but no upper bound: one small integer
+    allocated weeks*168 prefix entries (weeks=20,000 measured
+    +250 MB RSS at Twin construction on 0.8.0)."""
+    from tanawub.cli import main
+    from tanawub.domain import MAX_WEEKS, InputContractError
+    assert MAX_WEEKS == 52
+    for weeks in (53, 1000, 1_000_000):
+        with pytest.raises(InputContractError, match="weeks"):
+            validate_payload({"kind": "baselines", "weeks": weeks})
+        with pytest.raises(InputContractError, match="weeks"):
+            Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL,
+                 weeks=weeks)
+    with pytest.raises(SystemExit) as exc:
+        main(["baselines", "--scenario", "hetero1500",
+              "--weeks", "1000000"])
+    assert exc.value.code == 2
+    assert "weeks" in capsys.readouterr().err
+    # Boundary stays legal: a full year constructs.
+    twin = Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL,
+                weeks=52)
+    assert twin.hours == 52 * 168
+
+
+def test_zone_envelope_refuses_before_range_or_mask_allocation():
+    """Unbounded zone ids built set(range(max+1)), multi-megabyte
+    errors and 1 << zone masks on 0.8.0."""
+    from tanawub.domain import (MAX_ZONES, InputContractError,
+                                validate_zone_j)
+    assert MAX_ZONES == 16
+    assert validate_zone_j(list(range(16))) == 16
+    assert Schedule({15: (0,)}).zones == [15]
+    for zone_j in ([0, 16], [0, 5_000_000]):
+        with pytest.raises(InputContractError, match="envelope") as e:
+            validate_zone_j(zone_j)
+        assert len(str(e.value)) < 300
+    for zone in (16, 10_000_000):
+        with pytest.raises(InputContractError, match="envelope"):
+            Schedule({zone: (0,)})
+
+
+def test_ingest_households_per_junction_checked_before_extension():
+    """households_per_junction extended pop/hh before the length
+    contract on 0.8.0; now lengths refuse first, allocation stays
+    proportional to supplied input."""
+    from tanawub.domain import InputContractError
+    base = {"zone_j": [0], "rates_lph": [[0.0], [1000.0]],
+            "diurnal": [1] * 24, "tank_cap_litres": [1000.0],
+            "pop_per_representative_household": [50.0]}
+    for h_per_j in (2_000_000, 1_000_000_000):
+        with pytest.raises(InputContractError,
+                           match="before any list extension"):
+            scenario_from_dict(
+                {**base, "households_per_junction": h_per_j})
+    scenario, _cache, _diurnal = scenario_from_dict(
+        {**base, "tank_cap_litres": [1000.0, 800.0],
+         "households_per_junction": 2})
+    assert scenario.n_households == 2
+
+
+def test_resource_envelope_controls_unchanged():
+    """Valid payloads and the bundled strong control are untouched."""
+    assert validate_payload({"kind": "baselines", "weeks": 6}) == \
+        "baselines"
+    twin = Twin(bundled_scenario("hetero1500", RAW), CACHE, DIURNAL)
+    assert twin.simulate(baseline_equal4(),
+                         "deficit_first").to_dict() == {
+        "mean": 356.65, "worst10": 185.52, "unmet": 86.26,
+        "empty_h": 33.29}
