@@ -26,6 +26,21 @@ RULE_STATUS_QUO = "status_quo"      # fill share proportional to tank size
 RULE_DEFICIT_FIRST = "deficit_first"  # fill share proportional to deficit
 RULES = (RULE_STATUS_QUO, RULE_DEFICIT_FIRST)
 
+# Resource envelope (0.9.0): small integers must not amplify into
+# unbounded allocation.  Before this, weeks had no upper bound (Twin
+# allocates two prefix lists of weeks*168 floats; weeks=20,000
+# measured +250 MB peak RSS at construction, weeks=1,000,000 needs
+# ~2.7 GB of list pointers), zone ids were unbounded (a phantom-zone
+# check built set(range(max_zone+1)) and a multi-megabyte error;
+# schedule masks are 1 << zone), and ingest extended pop/hh by
+# households_per_junction before checking lengths.  Bounds are
+# generous vs documented use (reported horizon 6 weeks, bundled
+# 4 zones) and principled: 52 weeks is a full year of weekly
+# rotation; 16 zones is 65,536 subset-cache mask rows, already far
+# beyond a practical rate cache (2**zones rows).
+MAX_WEEKS = 52
+MAX_ZONES = 16
+
 
 class InputContractError(ValueError):
     """Named refusal for impossible/corrupted simulation inputs.
@@ -66,6 +81,12 @@ def validate_zone_j(zone_j, name: str = "zone_j") -> int:
             raise InputContractError(
                 f"{name} entry must be >= 0, got {z}")
     n_zones = max(zone_j) + 1
+    if n_zones > MAX_ZONES:
+        raise InputContractError(
+            f"{name} implies {n_zones} zones, above the "
+            f"{MAX_ZONES}-zone resource envelope (the subset-rate "
+            f"cache needs 2**zones mask rows; refusing before any "
+            "range allocation)")
     if set(zone_j) != set(range(n_zones)):
         missing = sorted(set(range(n_zones)) - set(zone_j))
         raise InputContractError(
@@ -152,6 +173,12 @@ class Schedule:
             if z < 0:
                 raise InputContractError(
                     f"schedule zone must be >= 0, got {z}")
+            if z >= MAX_ZONES:
+                raise InputContractError(
+                    f"schedule zone {z} is outside the "
+                    f"{MAX_ZONES}-zone resource envelope (zones "
+                    f"0..{MAX_ZONES - 1}; concurrency masks are "
+                    "1 << zone)")
             if not isinstance(starts, (list, tuple)):
                 raise InputContractError(
                     f"schedule zone {z} starts must be a list of "
@@ -197,6 +224,10 @@ class Schedule:
         require_int(n_zones, "n_zones")
         if n_zones < 1:
             raise InputContractError("n_zones must be >= 1")
+        if n_zones > MAX_ZONES:
+            raise InputContractError(
+                f"n_zones {n_zones} exceeds the {MAX_ZONES}-zone "
+                "resource envelope")
         present = set(self.blocks)
         expected = set(range(n_zones))
         if present != expected:

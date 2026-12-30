@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 
 from .analytics import equity_summary, predictability, tanker_proxy
-from .domain import (RULE_DEFICIT_FIRST, RULE_STATUS_QUO,
+from .domain import (MAX_WEEKS, RULE_DEFICIT_FIRST,
+                     RULE_STATUS_QUO,
                      InputContractError, OptimiseConfig, Schedule,
                      require_finite_number, require_int)
 from .hydraulics import bundled_scenario, load_bundled
@@ -44,6 +45,12 @@ def validate_payload(payload) -> str:
         require_int(payload["weeks"], "weeks")
         if payload["weeks"] < 1:
             raise InputContractError("weeks must be >= 1")
+        if payload["weeks"] > MAX_WEEKS:
+            raise InputContractError(
+                f"weeks {payload['weeks']} exceeds the "
+                f"{MAX_WEEKS}-week resource envelope (one year "
+                "of weekly rotation; refusing before any twin "
+                "allocation)")
     if "scenario" in payload \
             and not isinstance(payload["scenario"], str):
         raise InputContractError("scenario must be a string name")

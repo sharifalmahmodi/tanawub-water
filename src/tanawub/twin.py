@@ -41,7 +41,8 @@ from __future__ import annotations
 
 from bisect import bisect_right
 
-from .domain import (HOURS_PER_WEEK, RULES, RULE_DEFICIT_FIRST,
+from .domain import (HOURS_PER_WEEK, MAX_WEEKS, RULES,
+                     RULE_DEFICIT_FIRST,
                      InputContractError, Metrics, Scenario, Schedule,
                      require_finite_number, require_int)
 from .hydraulics import RateCache
@@ -75,6 +76,13 @@ class Twin:
             raise InputContractError(
                 "weeks must be >= 1 (weeks=0 crashes, weeks<0 "
                 "yields negative metrics)")
+        if weeks > MAX_WEEKS:
+            raise InputContractError(
+                f"weeks {weeks} exceeds the {MAX_WEEKS}-week "
+                "resource envelope (one year of weekly rotation; "
+                "the twin allocates per-hour prefix sums, so an "
+                "unbounded horizon is an unbounded allocation -- "
+                "reported numbers use 6 weeks)")
         if not isinstance(diurnal, (list, tuple)) \
                 or len(diurnal) != 24:
             raise InputContractError(

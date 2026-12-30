@@ -71,6 +71,24 @@ def scenario_from_dict(raw: dict):
             or h_per_j < 1:
         raise InputContractError(
             "households_per_junction must be an integer >= 1")
+    # Resource envelope (0.9.0): check supplied lengths against
+    # junctions x households_per_junction BEFORE extending pop/hh,
+    # so a huge households_per_junction integer cannot amplify
+    # into allocation ahead of the length contract (measured on
+    # 0.8.0: 2,000,000 with one tank capacity allocated both lists
+    # before refusing).  Allocation stays proportional to input.
+    expected_households = len(zone_j) * h_per_j
+    if len(caps) != expected_households:
+        raise InputContractError(
+            "tank_cap_litres length "
+            f"{len(caps)} != junctions x households_per_junction "
+            f"({len(zone_j)} x {h_per_j}); refusing before any "
+            "list extension")
+    if "pop" in raw and isinstance(raw["pop"], (list, tuple)) \
+            and len(raw["pop"]) != expected_households:
+        raise InputContractError(
+            f"pop length {len(raw['pop'])} != junctions x "
+            f"households_per_junction ({expected_households})")
     if "pop_per_representative_household" in raw:
         per_junction = raw["pop_per_representative_household"]
         if not isinstance(per_junction, (list, tuple)) \
