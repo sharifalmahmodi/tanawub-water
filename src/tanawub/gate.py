@@ -14,17 +14,40 @@ import math
 from .domain import InputContractError, Metrics
 
 
-def _pct(new: float, old: float) -> float:
+def _pct(new: float, old: float) -> float | None:
+    """Percentage change, or None when undefined (non-zero value
+    from a zero baseline).  Before 0.8.0 this returned +inf, so a
+    zero-baseline verdict serialised to JSON containing the
+    non-standard token ``Infinity`` that strict parsers reject --
+    in exactly the ``--format json`` mode CI consumes."""
     if old == 0:
-        return 0.0 if new == 0 else math.inf
+        return 0.0 if new == 0 else None
     return (new - old) / old * 100.0
+
+
+def _rounded_pct(value: float | None) -> float | None:
+    return None if value is None else round(value, 3)
 
 
 def compare_metrics(baseline: Metrics, candidate: Metrics,
                     max_worst_drop_pct: float = 2.0,
                     max_unmet_increase_pct: float = 2.0,
                     min_worst_decile: float | None = None) -> dict:
-    """Return a gate verdict dict; ``passed`` False lists violations."""
+    """Return a gate verdict dict; ``passed`` False lists violations.
+
+    Both metrics objects are re-validated here (0.8.0), not only at
+    construction: NaN comparisons are all False, so corrupted
+    metrics would otherwise disarm every check below and pass.
+    Percentage changes from a zero baseline are None (undefined);
+    the verdict is always strict-JSON serialisable.
+    """
+    for label, metrics in (("baseline", baseline),
+                           ("candidate", candidate)):
+        if not isinstance(metrics, Metrics):
+            raise InputContractError(
+                f"{label} metrics must be a Metrics object, got "
+                f"{type(metrics).__name__}")
+        metrics.validate()
     for name, value in [("max_worst_drop_pct", max_worst_drop_pct),
                         ("max_unmet_increase_pct", max_unmet_increase_pct)]:
         if isinstance(value, bool) or not isinstance(value, (int, float)) \
@@ -43,17 +66,24 @@ def compare_metrics(baseline: Metrics, candidate: Metrics,
     unmet_change = _pct(candidate.unmet_litres_per_capita_week,
                         baseline.unmet_litres_per_capita_week)
     violations = []
-    if worst_change < -max_worst_drop_pct:
+    # worst_change None = worst decile rose from a zero baseline:
+    # an improvement, never a drop violation.  unmet_change None =
+    # unmet need rose from zero: any positive rise from zero
+    # exceeds a percentage allowance, so it still fails.
+    if worst_change is not None and worst_change < -max_worst_drop_pct:
         violations.append(
             f"worst decile {baseline.worst_decile_litres_per_capita_week:.2f}"
             f" -> {candidate.worst_decile_litres_per_capita_week:.2f} "
             f"L/capita/week ({worst_change:+.2f}%, allowed drop "
             f"{max_worst_drop_pct}%)")
-    if unmet_change > max_unmet_increase_pct:
+    if unmet_change is None or unmet_change > max_unmet_increase_pct:
+        change = ("from a zero baseline, percentage undefined"
+                  if unmet_change is None
+                  else f"{unmet_change:+.2f}%")
         violations.append(
             f"unmet need {baseline.unmet_litres_per_capita_week:.2f} -> "
             f"{candidate.unmet_litres_per_capita_week:.2f} L/capita/week "
-            f"({unmet_change:+.2f}%, allowed increase "
+            f"({change}, allowed increase "
             f"{max_unmet_increase_pct}%)")
     if min_worst_decile is not None and \
             candidate.worst_decile_litres_per_capita_week < min_worst_decile:
@@ -65,11 +95,11 @@ def compare_metrics(baseline: Metrics, candidate: Metrics,
         "violations": violations,
         "baseline": baseline.to_dict(),
         "candidate": candidate.to_dict(),
-        "worst_decile_change_pct": round(worst_change, 3),
-        "unmet_change_pct": round(unmet_change, 3),
-        "mean_change_pct": round(_pct(
+        "worst_decile_change_pct": _rounded_pct(worst_change),
+        "unmet_change_pct": _rounded_pct(unmet_change),
+        "mean_change_pct": _rounded_pct(_pct(
             candidate.mean_litres_per_capita_week,
-            baseline.mean_litres_per_capita_week), 3),
+            baseline.mean_litres_per_capita_week)),
         "thresholds": {
             "max_worst_drop_pct": max_worst_drop_pct,
             "max_unmet_increase_pct": max_unmet_increase_pct,

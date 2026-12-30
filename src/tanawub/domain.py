@@ -76,12 +76,44 @@ def validate_zone_j(zone_j, name: str = "zone_j") -> int:
 
 @dataclass(frozen=True)
 class Metrics:
-    """Weekly per-capita outcomes of one simulated rotation."""
+    """Weekly per-capita outcomes of one simulated rotation.
+
+    Validated at construction (0.8.0): every field must be a finite,
+    non-negative number and empty hours cannot exceed the 168-hour
+    week.  Before that, NaN/inf/negative/bool/string metrics were
+    accepted silently -- NaN comparisons are all False, so a
+    corrupted candidate disarmed the CI equity gate, and finite-but-
+    huge scenario inputs that overflow inside the twin returned
+    NaN unmet/objective instead of refusing by name (measured in
+    docs/gate-integrity.json).
+    """
 
     mean_litres_per_capita_week: float
     worst_decile_litres_per_capita_week: float
     unmet_litres_per_capita_week: float
     empty_hours_per_household_week: float
+
+    def __post_init__(self):
+        self.validate()
+
+    def validate(self) -> None:
+        """Refuse physically impossible metrics by name.  Called at
+        construction and again by the equity gate, so a mutated or
+        bypass-constructed object cannot disarm it."""
+        for name in ("mean_litres_per_capita_week",
+                     "worst_decile_litres_per_capita_week",
+                     "unmet_litres_per_capita_week",
+                     "empty_hours_per_household_week"):
+            value = require_finite_number(getattr(self, name),
+                                          f"metrics {name}")
+            if value < 0:
+                raise InputContractError(
+                    f"metrics {name} must be >= 0, got {value!r}")
+        if self.empty_hours_per_household_week > HOURS_PER_WEEK:
+            raise InputContractError(
+                "metrics empty_hours_per_household_week must be "
+                f"<= {HOURS_PER_WEEK} (hours in a week), got "
+                f"{self.empty_hours_per_household_week!r}")
 
     def objective(self, unmet_weight: float = 0.5) -> float:
         """TANAWUB scalar objective: worst-decile delivery, penalised

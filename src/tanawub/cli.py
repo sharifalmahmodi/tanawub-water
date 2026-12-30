@@ -141,9 +141,15 @@ def _main(argv=None) -> None:
                   f"mean {b['mean']} L/capita/week")
             print(f"candidate worst10 {c['worst10']} unmet {c['unmet']} "
                   f"mean {c['mean']} L/capita/week")
-            print(f"change worst10 {verdict['worst_decile_change_pct']:+.2f}% "
-                  f"unmet {verdict['unmet_change_pct']:+.2f}% "
-                  f"mean {verdict['mean_change_pct']:+.2f}%")
+            def pct(value):
+                # None = change from a zero baseline (0.8.0):
+                # percentage undefined, never +inf.
+                return ("n/a (zero baseline)" if value is None
+                        else f"{value:+.2f}%")
+            print(f"change worst10 "
+                  f"{pct(verdict['worst_decile_change_pct'])} "
+                  f"unmet {pct(verdict['unmet_change_pct'])} "
+                  f"mean {pct(verdict['mean_change_pct'])}")
             for violation in verdict["violations"]:
                 print(f"FAIL: {violation}")
             print("gate PASS" if verdict["passed"] else "gate FAIL")
