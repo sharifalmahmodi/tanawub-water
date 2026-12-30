@@ -205,6 +205,68 @@ def main() -> None:
             img.save(out / "10-stability-churn.png")
             print("wrote", out / "10-stability-churn.png")
 
+    gate_path = ROOT / "docs" / "gate-integrity.json"
+    if gate_path.exists():
+        gate = json.loads(gate_path.read_text(encoding="utf-8"))
+        if gate["verdict"]["fix_passes"]:
+            width, height = 1280, 980
+            img = Image.new("RGB", (width, height), BG)
+            draw = ImageDraw.Draw(img)
+            header(draw,
+                   "Equity gate: corrupted metrics disarmed it",
+                   "12-case corrupted-candidate grid vs strong "
+                   "baseline · legacy 0.7.0 reproduced, fixed live",
+                   width)
+            cols = [40, 420, 760]
+            y = 150
+            for x, label in zip(cols, ["corrupted candidate",
+                                       "legacy gate (0.7.0)",
+                                       "fixed (0.8.0)"]):
+                draw.text((x, y), label,
+                          font=font("NotoSans-Bold.ttf", 22), fill=INK)
+            y += 50
+            for row in gate["corrupted_candidate_grid"]:
+                draw.text((cols[0], y), row["case"],
+                          font=font("NotoSans-Regular.ttf", 22),
+                          fill=INK)
+                draw.text((cols[1], y), row["legacy_gate"],
+                          font=font("NotoSans-Regular.ttf", 22),
+                          fill=INK)
+                draw.text((cols[2], y),
+                          "refused by name (construction + gate)",
+                          font=font("NotoSans-Regular.ttf", 22),
+                          fill=TEAL_DARK)
+                y += 40
+            y += 14
+            lines = [
+                f"Legacy passed {gate['legacy_passed_count']}/"
+                f"{gate['grid_size']} corrupted candidates and "
+                f"crashed on {gate['legacy_crashed_count']}; fixed "
+                f"refuses {gate['fixed_refused_count']}/"
+                f"{gate['grid_size']} by name.",
+                "Overflow (need 1e308): legacy unmet/objective NaN, "
+                "gate PASS vs itself -> fixed refuses by name.",
+                "Zero baseline: legacy +inf (invalid JSON Infinity) "
+                "-> fixed null, strict JSON, unmet rise still FAILs.",
+                "Control unchanged: strong baseline worst10 "
+                f"{gate['controls']['bundled_strong_rounded_metrics']['worst10']}"
+                " L/capita/week; valid verdicts identical.",
+            ]
+            for line in lines:
+                draw.text((40, y), line,
+                          font=font("NotoSans-Regular.ttf", 21),
+                          fill=INK)
+                y += 40
+            draw.text((40, height - 52),
+                      "Source: docs/gate-integrity.json "
+                      "(scripts/gate_integrity_benchmark.py, "
+                      "pre-registered) · simulation, benchmark "
+                      "network, modelled households",
+                      font=font("NotoSans-Regular.ttf", 18),
+                      fill=(90, 110, 118))
+            img.save(out / "11-gate-integrity.png")
+            print("wrote", out / "11-gate-integrity.png")
+
 
 if __name__ == "__main__":
     main()
