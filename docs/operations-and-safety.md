@@ -13,6 +13,12 @@ the benchmark data is bundled.
   `GET /api/jobs/<id>`, fix the payload (unknown scenario, invalid
   schedule, cap outside 1..zones are the common causes), resubmit.
   Jobs are idempotent reads of scenario data; resubmitting is safe.
+- **Resource envelope (0.9.0)**: `weeks` is capped at 52 and
+  zones at 16, refused by name before allocation (a small integer
+  previously amplified into unbounded prefix-sum/range/mask
+  allocation); scenario ingest checks lengths before extending
+  lists. Legitimately large supplied scenarios still cost
+  proportionally.
 - **Optimisation too slow**: use `--fast` (greedy only) for
   exploration, full search for the announced rotation; reduce
   `--weeks` only for smoke tests, never for reported numbers.

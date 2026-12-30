@@ -15,8 +15,9 @@ tanawub serve --db tanawub.db --host 127.0.0.1 --port 8766
 ```
 
 Common options: `--scenario` (bundled name), `--scenario-file`
-(custom JSON, see examples/), `--weeks` (default 6; reported numbers
-use 6). `--rule status_quo` is the schedule-only, no-new-hardware
+(custom JSON, see examples/), `--weeks` (default 6, maximum 52 since 0.9.0 — the resource
+envelope refuses larger horizons by name, exit 2; reported
+numbers use 6). `--rule status_quo` is the schedule-only, no-new-hardware
 mode. `--fast` is greedy-only search. Full optimisation at benchmark
 size takes minutes; baselines/simulate take well under a second.
 

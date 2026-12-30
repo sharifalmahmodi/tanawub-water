@@ -1,0 +1,129 @@
+{
+  "benchmark": "resource envelope (0.9.0)",
+  "pre_registered": "2026-12-30, before the fix; see scripts/resource_envelope_benchmark.py docstring",
+  "legacy_live_0_8_0": {
+    "measured_on": "unmodified 0.8.0, live, 2026-12-30",
+    "payload_weeks_accepted": [
+      53,
+      1000,
+      1000000,
+      1000000000000
+    ],
+    "twin_weeks_20000_construct_seconds": 0.87,
+    "twin_weeks_20000_peak_rss_mb": "33 -> 283",
+    "ingest_h_per_j_2000000_peak_rss_mb": "13 -> 59 (refused only after extending pop/hh)",
+    "zone_j_0_5000000_seconds": 2.17,
+    "zone_j_0_5000000_peak_rss_mb": "59 -> 581",
+    "schedule_zone_10000000_mask_bits": 10000001
+  },
+  "legacy_amplification_analytic": {
+    "weeks_1000000_prefix_entries_per_list": 168000001,
+    "weeks_1000000_two_list_pointer_gb": 2.69,
+    "h_per_j_2000000_legacy_extended_entries": 4000000,
+    "zone_j_0_5000000_legacy_range_set_entries": 5000001
+  },
+  "fixed_grid": [
+    {
+      "case": "payload weeks=53",
+      "fixed_outcome": "refused by name",
+      "message": "weeks 53 exceeds the 52-week resource envelope (one year of weekly rotation; refusing before any twin allocation)",
+      "message_chars": 113,
+      "seconds": 0.0
+    },
+    {
+      "case": "payload weeks=1000",
+      "fixed_outcome": "refused by name",
+      "message": "weeks 1000 exceeds the 52-week resource envelope (one year of weekly rotation; refusing before any twin allocation)",
+      "message_chars": 115,
+      "seconds": 0.0
+    },
+    {
+      "case": "payload weeks=1000000",
+      "fixed_outcome": "refused by name",
+      "message": "weeks 1000000 exceeds the 52-week resource envelope (one year of weekly rotation; refusing before any twin allocation)",
+      "message_chars": 118,
+      "seconds": 0.0
+    },
+    {
+      "case": "Twin weeks=53",
+      "fixed_outcome": "refused by name",
+      "message": "weeks 53 exceeds the 52-week resource envelope (one year of weekly rotation; the twin allocates per-hour prefix sums, so an unbounded horizon is an unbounded allocation -- reported numbers use 6 weeks)",
+      "message_chars": 201,
+      "seconds": 0.0016
+    },
+    {
+      "case": "zone_j [0,16]",
+      "fixed_outcome": "refused by name",
+      "message": "zone_j implies 17 zones, above the 16-zone resource envelope (the subset-rate cache needs 2**zones mask rows; refusing before any range allocation)",
+      "message_chars": 147,
+      "seconds": 0.0
+    },
+    {
+      "case": "zone_j [0,5000000]",
+      "fixed_outcome": "refused by name",
+      "message": "zone_j implies 5000001 zones, above the 16-zone resource envelope (the subset-rate cache needs 2**zones mask rows; refusing before any range allocation)",
+      "message_chars": 152,
+      "seconds": 0.0
+    },
+    {
+      "case": "Schedule zone 16",
+      "fixed_outcome": "refused by name",
+      "message": "schedule zone 16 is outside the 16-zone resource envelope (zones 0..15; concurrency masks are 1 << zone)",
+      "message_chars": 104,
+      "seconds": 0.0
+    },
+    {
+      "case": "Schedule zone 10000000",
+      "fixed_outcome": "refused by name",
+      "message": "schedule zone 10000000 is outside the 16-zone resource envelope (zones 0..15; concurrency masks are 1 << zone)",
+      "message_chars": 110,
+      "seconds": 0.0
+    },
+    {
+      "case": "ingest households_per_junction=2000000 caps=1",
+      "fixed_outcome": "refused by name",
+      "message": "tank_cap_litres length 1 != junctions x households_per_junction (1 x 2000000); refusing before any list extension",
+      "message_chars": 113,
+      "seconds": 0.0
+    },
+    {
+      "case": "ingest households_per_junction=1000000000 caps=1",
+      "fixed_outcome": "refused by name",
+      "message": "tank_cap_litres length 1 != junctions x households_per_junction (1 x 1000000000); refusing before any list extension",
+      "message_chars": 116,
+      "seconds": 0.0
+    }
+  ],
+  "fixed_refused_count": 10,
+  "grid_size": 10,
+  "boundary_controls": {
+    "twin_weeks_52_hours": 8736,
+    "validate_zone_j_16_zones": 16,
+    "schedule_zone_15_ok": true,
+    "valid_ingest_households": 2
+  },
+  "controls": {
+    "bundled_strong_rounded_metrics": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+    },
+    "published_strong_rounded_metrics": {
+      "mean": 356.65,
+      "worst10": 185.52,
+      "unmet": 86.26,
+      "empty_h": 33.29
+    }
+  },
+  "verdict": {
+    "B1_gap_materialises": true,
+    "B2_all_refuse_fast": true,
+    "B3_messages_bounded": true,
+    "B4_boundary_accepted": true,
+    "B5_controls_unchanged": true,
+    "fix_passes": true,
+    "pass_bar": "B1 legacy weeks=1e6 amplification > 1 GB pointers + recorded live RSS growth; B2 10/10 grid refuse by name < 1 s; B3 messages < 300 chars; B4 boundary controls accepted; B5 strong control unchanged (pre-registered 2026-12-30)"
+  },
+  "declared_residual": "envelope bounds amplification from small integers; legitimately large supplied scenarios still cost proportionally (API body cap 1 MB). Headline metrics not re-run; bundled control re-simulated only as a byte-identical check."
+}
