@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.8.0 — 2026-12-30
+Equity-gate integrity (corrupted metrics disarmed the gate),
+pre-registered before measuring (pass: legacy gate passes >= 6 of
+a 12-case corrupted-candidate grid and crashes on >= 1,
+zero-baseline verdict not strict-JSON, legacy overflow returns
+NaN unmet with a passing gate; fixed code refuses 12/12 by name
+at construction and at the gate, overflow refuses, zero-baseline
+percentages null + strict JSON with the unmet violation preserved,
+controls unchanged). The 0.6.0 gate validated its thresholds but
+not the metrics: measured live on unmodified 0.7.0, candidate
+worst10 NaN/+inf, unmet NaN/-5, mean +inf/-1 and empty_h -1/999
+all passed (8/12; NaN comparisons are all False), worst10 True
+was silently read as 1.0, worst10 "185" crashed with an uncaught
+TypeError. Reachable without hand-crafting: finite-but-huge
+inputs overflow inside the twin (need 1e308 L/capita/day) and
+0.7.0 simulate() returned unmet NaN / objective NaN, which the
+gate passed against itself. Zero baseline made percentage changes
++inf, so the verdict JSON contained the non-standard token
+Infinity. Fix: Metrics validates at construction (finite,
+non-negative, empty_h <= 168, bool/string refused by name via
+InputContractError), compare_metrics re-validates both objects
+(mutated/bypass-constructed metrics refuse), twin overflow
+refuses by name, percentage change from a zero baseline is null
+(undefined) with violation logic preserved (unmet rising from
+zero still fails; worst-decile rising from zero still passes) and
+CLI text prints n/a (zero baseline). Fixed refuses 12/12 at both
+construction and gate; controls byte-identical (strong baseline
+{mean 356.65, worst10 185.52, unmet 86.26, empty_h 33.29}, valid
+verdicts/objective unchanged). New
+`scripts/gate_integrity_benchmark.py`, results
+`docs/gate-integrity.json`, screenshot 11, 49 tests (4 new).
+Residual declared: validation bounds metrics to physically
+possible values; it does not judge whether finite metrics were
+honestly measured. Headline metrics unchanged (declared, not
+re-run; bundled control re-simulated only as a byte-identical
+check). Still simulation on benchmark networks, no utility pilot
+claimed.
+
 ## 0.7.0 — 2026-12-29
 Stability-aware re-optimisation (schedule churn), pre-registered
 before measuring (pass: scratch re-optimisation changes >= 4.0/16

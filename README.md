@@ -206,6 +206,40 @@ re-run).
 *PIL rendering of the real benchmark output in
 `docs/stability.json`.*
 
+Equity-gate integrity (0.8.0, pre-registered before measuring): the
+CI gate validated its thresholds but not the metrics it compares,
+and NaN comparisons are all False — so corrupted metrics silently
+disarmed it. On a 12-case corrupted-candidate grid against the
+strong baseline, the 0.7.0 gate passed 8 (worst10 NaN/+inf, unmet
+NaN/-5, mean +inf/-1, empty_h -1/999), silently read `True` as
+worst10 1.0, and crashed with an uncaught `TypeError` on a string.
+This was reachable without hand-crafting metrics: finite-but-huge
+scenario inputs overflow inside the twin (need 1e308
+L/capita/day), and 0.7.0 `simulate()` returned unmet NaN and
+objective NaN, which the gate passed against itself. A zero
+baseline also made percentage changes +inf, so `--format json`
+emitted the non-standard JSON token `Infinity` that strict parsers
+reject. Since 0.8.0 `Metrics` validates itself at construction
+(finite, non-negative, empty hours ≤ 168/week; bool/string refused
+by name), `compare_metrics` re-validates both objects so a mutated
+one cannot disarm it, twin overflow refuses by name instead of
+returning NaN metrics, and a percentage change from a zero baseline
+is `null` (undefined) with the logic preserved — unmet rising from
+zero still fails, worst-decile rising from zero still passes — so
+the verdict is always strict-JSON serialisable. Fixed code refuses
+12/12 grid cases by name at both construction and the gate;
+controls are unchanged (strong baseline worst10 185.52, valid
+verdicts identical). Residual declared: validation bounds metrics
+to physically possible values; it does not judge whether finite
+metrics were honestly measured. Reproduce:
+`scripts/gate_integrity_benchmark.py`; full output
+`docs/gate-integrity.json`. Headline metrics unchanged (declared,
+not re-run).
+
+![Equity gate corrupted-metrics grid](docs/screenshots/11-gate-integrity.png)
+*PIL rendering of the real benchmark output in
+`docs/gate-integrity.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
