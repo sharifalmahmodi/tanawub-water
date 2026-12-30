@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.0 — 2026-12-30
+Resource envelope (small integers amplified into unbounded
+allocation), pre-registered before measuring (B1 legacy
+weeks=1,000,000 amplification > 1 GB of list pointers plus recorded
+live RSS growth; B2 fixed refuses 10/10 grid cases by name < 1 s;
+B3 messages < 300 chars; B4 boundary controls accepted; B5 strong
+control unchanged). Three boundaries validated sign/type but not
+magnitude or order, measured live on unmodified 0.8.0: `weeks` had
+no upper bound (payload accepted 53/1,000/1,000,000/10**12; Twin
+construction at weeks=20,000 took 0.87 s and raised peak RSS
+33 -> 283 MB before simulate(), weeks=1,000,000 needs ~2.7 GB of
+prefix-list pointers from a tiny JSON body the rate limit cannot
+stop); ingest applied households_per_junction by extending pop/hh
+before the length contract (2,000,000 with one tank capacity:
+peak RSS 13 -> 59 MB, then refused); zone ids were unbounded
+(zone_j=[0,5,000,000] built set(range(5,000,001)) and a
+multi-megabyte skipped-zone error in 2.17 s, peak RSS -> 581 MB;
+Schedule zone 10,000,000 made a 10,000,001-bit mask). Fix: declared
+envelope refused by name before allocating -- MAX_WEEKS=52 (one
+year of weekly rotation; reported horizon 6) in validate_payload
+and Twin, MAX_ZONES=16 (subset cache needs 2**zones mask rows) in
+validate_zone_j/Schedule with bounded messages, ingest length
+checks before any list extension so allocation stays proportional
+to supplied input. Declared breaking change: weeks > 52, > 16
+zones, schedule zone ids >= 16 now refuse (CLI exit 2; API keeps
+the recorded-failed-job + HTTP 422 convention, no twin
+constructed). Fixed refuses 10/10 in < 1 s; boundary controls
+(weeks=52, 16 zones, zone 15, valid ingest) accepted; strong
+control byte-identical {mean 356.65, worst10 185.52, unmet 86.26,
+empty_h 33.29}. New `scripts/resource_envelope_benchmark.py`,
+results `docs/resource-envelope.json`, screenshot 12, 53 tests
+(4 new). Residual declared: legitimately large supplied scenarios
+still cost proportionally (API body cap 1 MB). Headline metrics
+unchanged (declared, not re-run). Still simulation on benchmark
+networks, no utility pilot claimed.
+
 ## 0.8.0 — 2026-12-30
 Equity-gate integrity (corrupted metrics disarmed the gate),
 pre-registered before measuring (pass: legacy gate passes >= 6 of

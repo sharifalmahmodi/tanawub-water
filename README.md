@@ -240,6 +240,39 @@ not re-run).
 *PIL rendering of the real benchmark output in
 `docs/gate-integrity.json`.*
 
+Resource envelope (0.9.0, pre-registered before measuring): three
+boundaries validated sign/type but not magnitude, so one small
+integer amplified into unbounded allocation. `weeks` (API payload,
+CLI `--weeks`, `Twin`) had no upper bound — the twin allocates
+per-hour prefix sums, so on 0.8.0 `weeks=20000` raised peak RSS
+33 → 283 MB at construction and `weeks=1000000` needs ~2.7 GB of
+list pointers from a tiny JSON body, which the rate limit cannot
+stop. `households_per_junction` extended pop/hh lists before the
+length contract was checked (2,000,000 with one tank capacity
+allocated both lists, then refused), and unbounded zone ids built
+`set(range(max_zone+1))` plus a multi-megabyte error
+(`zone_j=[0,5000000]`: 2.17 s, peak RSS → 581 MB) and
+`1 << zone` concurrency masks. Since 0.9.0 a declared envelope
+refuses by name before allocating: `MAX_WEEKS = 52` (a full year of
+weekly rotation; reported numbers use 6), `MAX_ZONES = 16` (the
+subset-rate cache needs 2**zones mask rows), and ingest checks
+supplied lengths before extending any list so allocation stays
+proportional to input. Declared breaking change: weeks > 52, more
+than 16 zones, and schedule zone ids ≥ 16 now refuse (CLI exit 2;
+API keeps the recorded-failed-job + HTTP 422 convention, with no
+twin constructed). Fixed code refuses 10/10 grid cases by name in
+<1 s with bounded messages; boundary controls (weeks=52, 16 zones,
+zone 15, valid ingest) and the strong-baseline control
+(worst10 185.52) are unchanged. Residual declared: legitimately
+large supplied scenarios still cost proportionally (API body cap
+1 MB). Reproduce: `scripts/resource_envelope_benchmark.py`; full
+output `docs/resource-envelope.json`. Headline metrics unchanged
+(declared, not re-run).
+
+![Resource envelope amplification grid](docs/screenshots/12-resource-envelope.png)
+*Agent-drawn PIL rendering of the real benchmark output in
+`docs/resource-envelope.json`.*
+
 ![Cross-network Net2 worst-decile by arm](docs/screenshots/04-cross-network-net2.png)
 *PIL rendering of the real Net2 evaluation output in
 `docs/cross-network.json` (reproduce: `scripts/cross_network.py`).*
@@ -326,5 +359,5 @@ pilots or revenue are claimed.
 
 Development was AI-assisted; design, algorithm and claims are the
 maintainer's, and every number above reproduces from
-`scripts/evaluate.py` or a test. 45 tests, CI on Python
+`scripts/evaluate.py` or a test. 53 tests, CI on Python
 3.10-3.12. MIT licence. Cite via CITATION.cff.
