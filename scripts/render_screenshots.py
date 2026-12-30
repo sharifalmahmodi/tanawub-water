@@ -267,6 +267,70 @@ def main() -> None:
             img.save(out / "11-gate-integrity.png")
             print("wrote", out / "11-gate-integrity.png")
 
+    envelope_path = ROOT / "docs" / "resource-envelope.json"
+    if envelope_path.exists():
+        env = json.loads(envelope_path.read_text(encoding="utf-8"))
+        if env["verdict"]["fix_passes"]:
+            width, height = 1280, 980
+            img = Image.new("RGB", (width, height), BG)
+            draw = ImageDraw.Draw(img)
+            header(draw,
+                   "Resource envelope: small integers, unbounded "
+                   "allocation",
+                   "Agent-drawn PIL rendering of real benchmark "
+                   "output · legacy 0.8.0 measured live, fixed "
+                   "(0.9.0) live",
+                   width)
+            cols = [40, 700]
+            y = 150
+            for x, label in zip(cols, ["amplification case",
+                                       "fixed (0.9.0)"]):
+                draw.text((x, y), label,
+                          font=font("NotoSans-Bold.ttf", 22), fill=INK)
+            y += 50
+            for row in env["fixed_grid"]:
+                draw.text((cols[0], y), row["case"],
+                          font=font("NotoSans-Regular.ttf", 21),
+                          fill=INK)
+                draw.text((cols[1], y),
+                          "refused by name, < 1 s, bounded message",
+                          font=font("NotoSans-Regular.ttf", 21),
+                          fill=TEAL_DARK)
+                y += 38
+            y += 14
+            legacy = env["legacy_live_0_8_0"]
+            lines = [
+                "Legacy 0.8.0: Twin weeks=20,000 peak RSS "
+                f"{legacy['twin_weeks_20000_peak_rss_mb']} MB at "
+                "construction; weeks=1,000,000 needs "
+                f"{env['legacy_amplification_analytic']['weeks_1000000_two_list_pointer_gb']}"
+                " GB of list pointers.",
+                "Legacy zone_j=[0,5,000,000]: "
+                f"{legacy['zone_j_0_5000000_seconds']} s, peak RSS "
+                f"{legacy['zone_j_0_5000000_peak_rss_mb']} MB, "
+                "multi-megabyte error message.",
+                f"Fixed refuses {env['fixed_refused_count']}/"
+                f"{env['grid_size']} by name; boundary weeks=52 / "
+                "16 zones / zone 15 accepted.",
+                "Control unchanged: strong baseline worst10 "
+                f"{env['controls']['bundled_strong_rounded_metrics']['worst10']}"
+                " L/capita/week.",
+            ]
+            for line in lines:
+                draw.text((40, y), line,
+                          font=font("NotoSans-Regular.ttf", 20),
+                          fill=INK)
+                y += 38
+            draw.text((40, height - 52),
+                      "Source: docs/resource-envelope.json "
+                      "(pre-registered benchmark) · simulation, "
+                      "benchmark network",
+                      font=font("NotoSans-Regular.ttf", 18),
+                      fill=(90, 110, 118))
+            img.save(out / "12-resource-envelope.png")
+            print("wrote", out / "12-resource-envelope.png")
+
+
 
 if __name__ == "__main__":
     main()
